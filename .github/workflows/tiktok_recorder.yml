@@ -2,7 +2,7 @@ name: TikTok Live Recorder
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -43,4 +43,6 @@ jobs:
           HF_REPO_ID: ${{ secrets.HF_REPO_ID }}
           HF_FOLDER: ${{ secrets.HF_FOLDER }}
           TIKTOK_COOKIES: ${{ secrets.TIKTOK_COOKIES }}
+          CHECK_INTERVAL: '120'
+          MAX_WATCH_SECONDS: '480'
         run: python record_once.py

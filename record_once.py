@@ -5,6 +5,7 @@ import logging
 import os
 import random
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -22,9 +23,9 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
 )
-logger = logging.getLogger("tiktok-live-recorder-once")
+logger = logging.getLogger("tiktok-live-recorder-multi")
 
-TIKTOK_USERNAME = os.getenv("TIKTOK_USERNAME", "").strip().lstrip("@")
+DEFAULT_TIKTOK_USERNAME = os.getenv("TIKTOK_USERNAME", "").strip().lstrip("@")
 HF_TOKEN = os.getenv("HF_TOKEN", "").strip()
 HF_REPO_ID = os.getenv("HF_REPO_ID", "").strip()
 HF_FOLDER = os.getenv("HF_FOLDER", "raw_videos").strip().strip("/") or "raw_videos"
@@ -49,9 +50,12 @@ try:
 except ValueError:
     MAX_WATCH_SECONDS = 480
 
+CONFIG_FILE_IN_REPO = "config.json"
 STATUS_FILE_IN_REPO = "status.json"
 STATUS_HEARTBEAT_SECONDS = 45
 MAX_JOB_MINUTES = 350
+MAX_CONCURRENT_RECORDINGS = 3
+MIN_FREE_DISK_MB = 1500
 
 COOKIES_PATH = Path("/tmp/cookies.txt")
 RECORDINGS_DIR = Path("/tmp/recordings")
@@ -61,18 +65,22 @@ USER_AGENT = (
     "Chrome/131.0.0.0 Safari/537.36"
 )
 
-# Gracefully handle SIGTERM/SIGINT (e.g., before GitHub Actions job timeout)
-active_process: Optional[subprocess.Popen] = None
 stop_event = threading.Event()
 status_lock = threading.Lock()
+status_upload_lock = threading.Lock()
+procs_lock = threading.Lock()
+active_processes: dict[str, subprocess.Popen] = {}
+recording_threads: dict[str, threading.Thread] = {}
 interrupted = False
 
 hf_api: Optional[HfApi] = HfApi(token=HF_TOKEN) if HF_TOKEN else None
 
-# Persistent status fields carried across updates inside a single run
 run_status = {
     "state": "starting",
-    "username": TIKTOK_USERNAME,
+    "username": DEFAULT_TIKTOK_USERNAME,
+    "monitored_accounts": [],
+    "active_recordings_count": 0,
+    "accounts": {},
     "repo_id": HF_REPO_ID,
     "folder": HF_FOLDER,
     "check_interval": CHECK_INTERVAL,
@@ -102,59 +110,221 @@ run_status = {
 }
 
 
+def sanitize_username(raw: str) -> str:
+    cleaned = raw.strip().lstrip("@")
+    cleaned = re.sub(r"[^a-zA-Z0-9._]", "", cleaned)
+    return cleaned
+
+
+def default_account_entry(username: str, enabled: bool = True) -> dict:
+    return {
+        "username": username,
+        "enabled": enabled,
+        "state": "idle" if enabled else "paused",
+        "is_live": False,
+        "last_check_at": None,
+        "next_check_at": None,
+        "status_detail": "pending" if enabled else "paused",
+        "recording_started_at": None,
+        "current_file": None,
+        "elapsed_seconds": 0,
+        "file_size_bytes": 0,
+        "file_size_mb": 0.0,
+        "bitrate_mb_per_min": 0.0,
+        "last_uploaded_file": None,
+        "last_upload_at": None,
+        "last_recording_duration_s": None,
+        "last_recording_size_mb": None,
+        "last_error": None,
+    }
+
+
 def load_previous_status() -> None:
-    """Seed last upload metadata from existing status.json in HF Dataset if present."""
+    """Seed previous account history & last upload metadata from status.json if present."""
     if not HF_TOKEN or not HF_REPO_ID:
         return
     try:
-        url = f"https://huggingface.co/datasets/{HF_REPO_ID}/resolve/main/{STATUS_FILE_IN_REPO}"
+        url = f"https://huggingface.co/datasets/{HF_REPO_ID}/resolve/main/{STATUS_FILE_IN_REPO}?t={int(time.time())}"
         resp = requests.get(url, headers={"Authorization": f"Bearer {HF_TOKEN}"}, timeout=15)
-        if resp.status_code == 200:
-            prev = resp.json()
-            with status_lock:
-                for key in (
-                    "last_uploaded_file",
-                    "last_upload_at",
-                    "last_recording_duration_s",
-                    "last_recording_size_mb",
-                ):
-                    if prev.get(key) is not None:
-                        run_status[key] = prev[key]
+        if resp.status_code != 200:
+            return
+        prev = resp.json()
+        with status_lock:
+            for key in (
+                "last_uploaded_file",
+                "last_upload_at",
+                "last_recording_duration_s",
+                "last_recording_size_mb",
+            ):
+                if prev.get(key) is not None:
+                    run_status[key] = prev[key]
+
+            prev_accounts = prev.get("accounts")
+            if isinstance(prev_accounts, dict):
+                for uname, info in prev_accounts.items():
+                    if not isinstance(info, dict):
+                        continue
+                    entry = default_account_entry(uname, bool(info.get("enabled", True)))
+                    for field in (
+                        "last_uploaded_file",
+                        "last_upload_at",
+                        "last_recording_duration_s",
+                        "last_recording_size_mb",
+                    ):
+                        if info.get(field) is not None:
+                            entry[field] = info[field]
+                    run_status["accounts"][uname] = entry
     except Exception as exc:
         logger.debug("Could not load previous status.json (%s)", exc)
 
 
-def publish_status(**updates) -> None:
-    """Merge updates into run_status and upload status.json to HF Dataset (best-effort)."""
+def load_tracked_accounts() -> list[dict]:
+    """Read enabled/disabled accounts from HF Dataset config.json; fallback to TIKTOK_USERNAME."""
+    fallback = []
+    if DEFAULT_TIKTOK_USERNAME:
+        for part in DEFAULT_TIKTOK_USERNAME.split(","):
+            u = sanitize_username(part)
+            if u:
+                fallback.append({"username": u, "enabled": True})
+
+    if not HF_TOKEN or not HF_REPO_ID:
+        return fallback
+
+    try:
+        url = f"https://huggingface.co/datasets/{HF_REPO_ID}/resolve/main/{CONFIG_FILE_IN_REPO}?t={int(time.time())}"
+        resp = requests.get(url, headers={"Authorization": f"Bearer {HF_TOKEN}"}, timeout=15)
+        if resp.status_code == 200:
+            data = resp.json()
+            raw_list = data.get("accounts", [])
+            parsed = []
+            seen = set()
+            for item in raw_list:
+                if isinstance(item, str):
+                    u = sanitize_username(item)
+                    enabled = True
+                elif isinstance(item, dict):
+                    u = sanitize_username(str(item.get("username", "")))
+                    enabled = bool(item.get("enabled", True))
+                else:
+                    continue
+                key = u.lower()
+                if u and key not in seen:
+                    seen.add(key)
+                    parsed.append({"username": u, "enabled": enabled})
+            if parsed:
+                return parsed
+    except Exception as exc:
+        logger.warning("Failed to fetch config.json (%s); using fallback TIKTOK_USERNAME.", exc)
+
+    return fallback
+
+
+def recompute_summary_locked() -> None:
+    """Refresh top-level backward-compatible summary fields from per-account states."""
+    accounts = run_status["accounts"]
+    recording = [a for a in accounts.values() if a.get("state") == "recording"]
+    uploading = [a for a in accounts.values() if a.get("state") == "uploading"]
+    monitoring = [a for a in accounts.values() if a.get("state") == "monitoring"]
+    rate_limited = [a for a in accounts.values() if a.get("state") == "rate_limited"]
+
+    run_status["active_recordings_count"] = len(recording)
+    run_status["monitored_accounts"] = [
+        u for u, a in accounts.items() if a.get("enabled", True)
+    ]
+
+    if recording:
+        primary = recording[0]
+        run_status["state"] = "recording"
+        run_status["is_live"] = True
+        run_status["username"] = primary["username"]
+        run_status["recording_started_at"] = primary.get("recording_started_at")
+        run_status["current_file"] = primary.get("current_file")
+        run_status["elapsed_seconds"] = primary.get("elapsed_seconds", 0)
+        run_status["file_size_bytes"] = primary.get("file_size_bytes", 0)
+        run_status["file_size_mb"] = primary.get("file_size_mb", 0.0)
+        run_status["bitrate_mb_per_min"] = primary.get("bitrate_mb_per_min", 0.0)
+        run_status["status_detail"] = (
+            f"recording {len(recording)} stream(s)"
+            if len(recording) > 1
+            else f"recording @{primary['username']}"
+        )
+    elif uploading:
+        primary = uploading[0]
+        run_status["state"] = "uploading"
+        run_status["is_live"] = False
+        run_status["username"] = primary["username"]
+        run_status["current_file"] = primary.get("current_file")
+        run_status["elapsed_seconds"] = primary.get("elapsed_seconds", 0)
+        run_status["file_size_bytes"] = primary.get("file_size_bytes", 0)
+        run_status["file_size_mb"] = primary.get("file_size_mb", 0.0)
+        run_status["status_detail"] = f"uploading @{primary['username']}"
+    elif monitoring:
+        run_status["state"] = "monitoring"
+        run_status["is_live"] = False
+        run_status["recording_started_at"] = None
+        run_status["current_file"] = None
+        run_status["elapsed_seconds"] = 0
+        run_status["file_size_bytes"] = 0
+        run_status["file_size_mb"] = 0.0
+        run_status["bitrate_mb_per_min"] = 0.0
+        run_status["status_detail"] = f"monitoring {len(monitoring)} account(s)"
+    elif rate_limited:
+        run_status["state"] = "rate_limited"
+        run_status["is_live"] = False
+        run_status["status_detail"] = rate_limited[0].get("status_detail", "rate_limited")
+    else:
+        run_status["state"] = "idle"
+        run_status["is_live"] = False
+        run_status["recording_started_at"] = None
+        run_status["current_file"] = None
+        run_status["elapsed_seconds"] = 0
+        run_status["file_size_bytes"] = 0
+        run_status["file_size_mb"] = 0.0
+        run_status["bitrate_mb_per_min"] = 0.0
+
+
+def publish_status(account: Optional[str] = None, account_updates: Optional[dict] = None, **top_updates) -> None:
+    """Update status state safely and upload status.json to HF Dataset (serialized, best-effort)."""
     if hf_api is None or not HF_REPO_ID:
         return
+
     with status_lock:
-        run_status.update(updates)
+        if account:
+            entry = run_status["accounts"].setdefault(account, default_account_entry(account))
+            if account_updates:
+                entry.update(account_updates)
+        if top_updates:
+            run_status.update(top_updates)
+        recompute_summary_locked()
         run_status["updated_at"] = datetime.now(timezone.utc).isoformat()
         payload = json.dumps(run_status, ensure_ascii=False, indent=2).encode("utf-8")
 
-    try:
-        hf_api.upload_file(
-            path_or_fileobj=io.BytesIO(payload),
-            path_in_repo=STATUS_FILE_IN_REPO,
-            repo_id=HF_REPO_ID,
-            repo_type="dataset",
-            commit_message=f"Status update: {run_status.get('state')}",
-        )
-    except Exception as exc:
-        logger.warning("Failed to publish status.json (non-fatal): %s", exc)
+    with status_upload_lock:
+        try:
+            hf_api.upload_file(
+                path_or_fileobj=io.BytesIO(payload),
+                path_in_repo=STATUS_FILE_IN_REPO,
+                repo_id=HF_REPO_ID,
+                repo_type="dataset",
+                commit_message=f"Status update: {run_status.get('state')} ({run_status.get('active_recordings_count')} active)",
+            )
+        except Exception as exc:
+            logger.warning("Failed to publish status.json (non-fatal): %s", exc)
 
 
 def handle_signal(signum, _frame):
     global interrupted
     interrupted = True
     stop_event.set()
-    logger.warning("Received signal %s; stopping gracefully so any recording can be uploaded.", signum)
-    if active_process is not None and active_process.poll() is None:
-        try:
-            active_process.terminate()
-        except OSError:
-            pass
+    logger.warning("Received signal %s; stopping all active recordings gracefully for upload.", signum)
+    with procs_lock:
+        for uname, proc in list(active_processes.items()):
+            if proc.poll() is None:
+                logger.info("Sending SIGTERM to recorder for @%s", uname)
+                try:
+                    proc.terminate()
+                except OSError:
+                    pass
 
 
 signal.signal(signal.SIGTERM, handle_signal)
@@ -187,7 +357,6 @@ def write_cookies_file() -> int:
 
 
 def build_requests_session() -> requests.Session:
-    """Build a requests.Session configured with browser headers and TikTok cookies."""
     session = requests.Session()
     session.headers.update(
         {
@@ -223,7 +392,6 @@ def build_requests_session() -> requests.Session:
 
 
 def extract_live_status(html: str) -> tuple[bool, str]:
-    """Inspect TikTok live HTML to determine if live status is active (status == 2)."""
     script_patterns = [
         r'<script[^>]+id="SIGI_STATE"[^>]*>(.*?)</script>',
         r'<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>',
@@ -271,7 +439,6 @@ def extract_live_status(html: str) -> tuple[bool, str]:
 
 
 def check_is_live(session: requests.Session, username: str) -> tuple[bool, str, bool]:
-    """Request the user's TikTok live page. Returns (is_live, reason, should_backoff)."""
     live_url = f"https://www.tiktok.com/@{username}/live"
     resp = session.get(live_url, timeout=30, allow_redirects=True)
     if resp.status_code in (403, 429):
@@ -284,12 +451,10 @@ def check_is_live(session: requests.Session, username: str) -> tuple[bool, str, 
 
 
 def remux_to_mp4_copy(source_path: Path, target_path: Path) -> Path:
-    """Remux recorded media into .mp4 without re-encoding."""
     if source_path == target_path:
         return source_path
     cmd = [
-        "ffmpeg",
-        "-y",
+        "ffmpeg", "-y",
         "-i", str(source_path),
         "-c", "copy",
         "-movflags", "+faststart",
@@ -304,7 +469,6 @@ def remux_to_mp4_copy(source_path: Path, target_path: Path) -> Path:
 
 
 def current_recording_size_bytes(prefix: str) -> int:
-    """Sum/find the current growing file size for the active recording prefix."""
     if not RECORDINGS_DIR.exists():
         return 0
     sizes = [
@@ -316,7 +480,6 @@ def current_recording_size_bytes(prefix: str) -> int:
 
 
 def find_recorded_file(prefix: str, expected_path: Path) -> Optional[Path]:
-    """Locate the output video file after yt-dlp finishes."""
     if expected_path.exists() and expected_path.stat().st_size > 0:
         return expected_path
 
@@ -332,9 +495,94 @@ def find_recorded_file(prefix: str, expected_path: Path) -> Optional[Path]:
     return largest
 
 
-def record_live(username: str) -> tuple[Optional[Path], int]:
-    """Record the active TikTok live stream via yt-dlp without re-encoding. Returns (file_path, duration_s)."""
-    global active_process
+def free_disk_mb() -> float:
+    RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
+    return shutil.disk_usage(str(RECORDINGS_DIR)).free / (1024 * 1024)
+
+
+def upload_and_cleanup(username: str, file_path: Path, duration_s: int) -> bool:
+    if hf_api is None or not HF_REPO_ID:
+        logger.error("HF_TOKEN or HF_REPO_ID is missing; cannot upload %s", file_path.name)
+        publish_status(
+            account=username,
+            account_updates={"state": "error", "last_error": "Missing HF_TOKEN or HF_REPO_ID"},
+        )
+        return False
+
+    path_in_repo = f"{HF_FOLDER}/{file_path.name}"
+    size_bytes = file_path.stat().st_size
+    size_mb = round(size_bytes / (1024 * 1024), 2)
+
+    publish_status(
+        account=username,
+        account_updates={
+            "state": "uploading",
+            "current_file": file_path.name,
+            "elapsed_seconds": duration_s,
+            "file_size_bytes": size_bytes,
+            "file_size_mb": size_mb,
+            "status_detail": f"uploading {file_path.name}",
+        },
+    )
+
+    for attempt in range(1, 4):
+        try:
+            logger.info(
+                "[@%s] Uploading %s (%.2f MB) to %s/%s (attempt %d/3)...",
+                username, file_path.name, size_mb, HF_REPO_ID, path_in_repo, attempt,
+            )
+            hf_api.upload_file(
+                path_or_fileobj=str(file_path),
+                path_in_repo=path_in_repo,
+                repo_id=HF_REPO_ID,
+                repo_type="dataset",
+                commit_message=f"Upload TikTok live recording: {file_path.name}",
+            )
+            logger.info("[@%s] Upload succeeded: %s/%s", username, HF_REPO_ID, path_in_repo)
+            file_path.unlink(missing_ok=True)
+            now_iso = datetime.now(timezone.utc).isoformat()
+            publish_status(
+                account=username,
+                account_updates={
+                    "state": "idle",
+                    "is_live": False,
+                    "recording_started_at": None,
+                    "current_file": None,
+                    "elapsed_seconds": 0,
+                    "file_size_bytes": 0,
+                    "file_size_mb": 0.0,
+                    "bitrate_mb_per_min": 0.0,
+                    "last_uploaded_file": path_in_repo,
+                    "last_upload_at": now_iso,
+                    "last_recording_duration_s": duration_s,
+                    "last_recording_size_mb": size_mb,
+                    "status_detail": "upload_completed",
+                    "last_error": None,
+                },
+                last_uploaded_file=path_in_repo,
+                last_upload_at=now_iso,
+                last_recording_duration_s=duration_s,
+                last_recording_size_mb=size_mb,
+            )
+            return True
+        except Exception as exc:
+            logger.exception("[@%s] Upload attempt %d failed: %s", username, attempt, exc)
+            publish_status(
+                account=username,
+                account_updates={"last_error": f"Upload attempt {attempt}/3 failed: {exc}"},
+            )
+            if attempt < 3:
+                time.sleep(10 * attempt)
+
+    publish_status(
+        account=username,
+        account_updates={"state": "error", "status_detail": "upload_failed"},
+    )
+    return False
+
+
+def record_and_upload_worker(username: str) -> None:
+    """Thread worker: record one account's live stream, publish heartbeats, then upload & delete."""
     RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
     started_dt = datetime.now(timezone.utc)
     started_mono = time.monotonic()
@@ -355,141 +603,112 @@ def record_live(username: str) -> tuple[Optional[Path], int]:
     cmd.extend(["-o", str(output_path), live_url])
 
     publish_status(
-        state="recording",
-        is_live=True,
-        recording_started_at=started_dt.isoformat(),
-        current_file=output_path.name,
-        elapsed_seconds=0,
-        file_size_bytes=0,
-        file_size_mb=0.0,
-        bitrate_mb_per_min=0.0,
-        next_check_at=None,
-        status_detail="recording_in_progress",
-        last_error=None,
+        account=username,
+        account_updates={
+            "state": "recording",
+            "is_live": True,
+            "recording_started_at": started_dt.isoformat(),
+            "current_file": output_path.name,
+            "elapsed_seconds": 0,
+            "file_size_bytes": 0,
+            "file_size_mb": 0.0,
+            "bitrate_mb_per_min": 0.0,
+            "next_check_at": None,
+            "status_detail": "recording_in_progress",
+            "last_error": None,
+        },
     )
 
     hb_stop = threading.Event()
 
-    def heartbeat_loop():
+    def heartbeat():
         while not hb_stop.wait(STATUS_HEARTBEAT_SECONDS):
             elapsed = max(1, int(time.monotonic() - started_mono))
             size_b = current_recording_size_bytes(prefix)
             size_mb = round(size_b / (1024 * 1024), 2)
             rate = round(size_mb / (elapsed / 60.0), 2) if elapsed >= 15 and size_mb > 0 else 0.0
             publish_status(
-                state="recording",
-                elapsed_seconds=elapsed,
-                file_size_bytes=size_b,
-                file_size_mb=size_mb,
-                bitrate_mb_per_min=rate,
+                account=username,
+                account_updates={
+                    "state": "recording",
+                    "elapsed_seconds": elapsed,
+                    "file_size_bytes": size_b,
+                    "file_size_mb": size_mb,
+                    "bitrate_mb_per_min": rate,
+                },
             )
 
-    hb_thread = threading.Thread(target=heartbeat_loop, name="status-heartbeat", daemon=True)
+    hb_thread = threading.Thread(target=heartbeat, name=f"hb-{username}", daemon=True)
     hb_thread.start()
 
-    logger.info("Starting recording for @%s -> %s", username, output_path)
+    logger.info("[@%s] Starting recording -> %s", username, output_path)
+    proc = None
     try:
-        active_process = subprocess.Popen(
+        proc = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
             bufsize=1,
         )
-        assert active_process.stdout is not None
-        for line in active_process.stdout:
+        with procs_lock:
+            active_processes[username] = proc
+
+        assert proc.stdout is not None
+        for line in proc.stdout:
             cleaned = line.strip()
             if cleaned:
-                logger.info("[yt-dlp] %s", cleaned)
-        exit_code = active_process.wait()
-        logger.info("yt-dlp exited with code %s (interrupted=%s)", exit_code, interrupted)
+                logger.info("[yt-dlp @%s] %s", username, cleaned)
+        exit_code = proc.wait()
+        logger.info("[@%s] yt-dlp exited with code %s (interrupted=%s)", username, exit_code, interrupted)
+    except Exception as exc:
+        logger.exception("[@%s] Recording error: %s", username, exc)
+        publish_status(account=username, account_updates={"last_error": f"Recording error: {exc}"})
     finally:
-        active_process = None
+        with procs_lock:
+            active_processes.pop(username, None)
         hb_stop.set()
         hb_thread.join(timeout=5)
 
     duration_s = max(1, int(time.monotonic() - started_mono))
-    return find_recorded_file(prefix, output_path), duration_s
+    recorded_file = find_recorded_file(prefix, output_path)
+    if recorded_file is None:
+        logger.warning("[@%s] No recording file produced.", username)
+        publish_status(
+            account=username,
+            account_updates={
+                "state": "idle",
+                "is_live": False,
+                "recording_started_at": None,
+                "current_file": None,
+                "elapsed_seconds": 0,
+                "file_size_bytes": 0,
+                "file_size_mb": 0.0,
+                "bitrate_mb_per_min": 0.0,
+                "status_detail": "no_file_created",
+            },
+        )
+        return
+
+    size_mb = recorded_file.stat().st_size / (1024 * 1024)
+    logger.info("[@%s] Recording complete: %s (%.2f MB, %ds)", username, recorded_file.name, size_mb, duration_s)
+    upload_and_cleanup(username, recorded_file, duration_s)
 
 
-def upload_and_cleanup(file_path: Path, duration_s: int) -> bool:
-    """Upload the recorded file to Hugging Face Dataset and delete local file on success."""
-    if hf_api is None or not HF_REPO_ID:
-        logger.error("HF_TOKEN or HF_REPO_ID is missing; cannot upload %s", file_path.name)
-        publish_status(state="error", last_error="Missing HF_TOKEN or HF_REPO_ID")
-        return False
-
-    path_in_repo = f"{HF_FOLDER}/{file_path.name}"
-    size_bytes = file_path.stat().st_size
-    size_mb = round(size_bytes / (1024 * 1024), 2)
-
-    publish_status(
-        state="uploading",
-        current_file=file_path.name,
-        elapsed_seconds=duration_s,
-        file_size_bytes=size_bytes,
-        file_size_mb=size_mb,
-        status_detail=f"uploading {file_path.name}",
-    )
-
-    for attempt in range(1, 4):
-        try:
-            logger.info(
-                "Uploading %s (%.2f MB) to %s/%s (attempt %d/3)...",
-                file_path.name,
-                size_mb,
-                HF_REPO_ID,
-                path_in_repo,
-                attempt,
-            )
-            hf_api.upload_file(
-                path_or_fileobj=str(file_path),
-                path_in_repo=path_in_repo,
-                repo_id=HF_REPO_ID,
-                repo_type="dataset",
-                commit_message=f"Upload TikTok live recording: {file_path.name}",
-            )
-            logger.info("Upload succeeded: https://huggingface.co/datasets/%s/blob/main/%s", HF_REPO_ID, path_in_repo)
-            file_path.unlink(missing_ok=True)
-            logger.info("Deleted local file: %s", file_path)
-
-            publish_status(
-                state="idle",
-                is_live=False,
-                recording_started_at=None,
-                current_file=None,
-                elapsed_seconds=0,
-                file_size_bytes=0,
-                file_size_mb=0.0,
-                bitrate_mb_per_min=0.0,
-                last_uploaded_file=path_in_repo,
-                last_upload_at=datetime.now(timezone.utc).isoformat(),
-                last_recording_duration_s=duration_s,
-                last_recording_size_mb=size_mb,
-                status_detail="upload_completed",
-                last_error=None,
-            )
-            return True
-        except Exception as exc:
-            logger.exception("Upload attempt %d failed: %s", attempt, exc)
-            publish_status(last_error=f"Upload attempt {attempt}/3 failed: {exc}")
-            if attempt < 3:
-                time.sleep(10 * attempt)
-
-    publish_status(state="error", status_detail="upload_failed")
-    return False
+def active_recording_count() -> int:
+    alive = [u for u, t in list(recording_threads.items()) if t.is_alive()]
+    for u in list(recording_threads.keys()):
+        if u not in alive:
+            recording_threads.pop(u, None)
+    return len(alive)
 
 
 def main() -> int:
-    if not TIKTOK_USERNAME:
-        logger.error("TIKTOK_USERNAME environment variable is required.")
-        return 1
-
     logger.info(
-        "Starting monitor for @%s | interval=~%ds | window=%ds | target=%s/%s",
-        TIKTOK_USERNAME,
+        "Starting multi-account monitor | interval=~%ds | window=%ds | max_concurrent=%d | target=%s/%s",
         CHECK_INTERVAL,
         MAX_WATCH_SECONDS,
+        MAX_CONCURRENT_RECORDINGS,
         HF_REPO_ID,
         HF_FOLDER,
     )
@@ -499,107 +718,169 @@ def main() -> int:
         write_cookies_file()
         session = build_requests_session()
         start_time = time.monotonic()
-        check_num = 0
+        check_round = 0
 
         while not stop_event.is_set():
-            check_num += 1
-            now_dt = datetime.now(timezone.utc)
-            try:
-                is_live, reason, should_backoff = check_is_live(session, TIKTOK_USERNAME)
-            except Exception as exc:
-                logger.error("Check #%d failed for @%s: %s", check_num, TIKTOK_USERNAME, exc)
-                elapsed = time.monotonic() - start_time
-                publish_status(
-                    state="monitoring",
-                    check_count=check_num,
-                    last_check_at=now_dt.isoformat(),
-                    status_detail=f"check_error: {exc}",
-                    last_error=str(exc),
-                )
-                if elapsed + CHECK_INTERVAL > MAX_WATCH_SECONDS:
-                    publish_status(state="idle", next_check_at=None)
-                    return 1
-                wait_s = max(60, CHECK_INTERVAL + random.uniform(-10, 15))
-                next_dt = datetime.now(timezone.utc) + timedelta(seconds=wait_s)
-                publish_status(next_check_at=next_dt.isoformat())
-                logger.info("Waiting %.0fs before retry...", wait_s)
-                stop_event.wait(wait_s)
-                continue
+            check_round += 1
+            accounts_cfg = load_tracked_accounts()
+            if not accounts_cfg:
+                logger.error("No TikTok accounts configured (config.json empty and TIKTOK_USERNAME unset).")
+                publish_status(state="error", status_detail="no_accounts_configured", last_error="No accounts configured")
+                return 1
 
-            logger.info("Check #%d for @%s: is_live=%s (%s)", check_num, TIKTOK_USERNAME, is_live, reason)
+            # Sync configured accounts into run_status
+            configured_names = {a["username"] for a in accounts_cfg}
+            with status_lock:
+                for uname in list(run_status["accounts"].keys()):
+                    if uname not in configured_names and uname not in recording_threads:
+                        run_status["accounts"].pop(uname, None)
+                for cfg in accounts_cfg:
+                    uname = cfg["username"]
+                    entry = run_status["accounts"].setdefault(uname, default_account_entry(uname, cfg["enabled"]))
+                    entry["enabled"] = cfg["enabled"]
+                    if not cfg["enabled"] and uname not in recording_threads:
+                        entry["state"] = "paused"
+                        entry["status_detail"] = "paused"
+                        entry["next_check_at"] = None
 
-            if should_backoff:
-                logger.warning("Backing off immediately (%s) to avoid triggering blocks/limits.", reason)
-                publish_status(
-                    state="rate_limited",
-                    check_count=check_num,
-                    last_check_at=now_dt.isoformat(),
-                    next_check_at=None,
-                    is_live=False,
-                    status_detail=reason,
-                    last_error=reason,
-                )
-                return 0
+            enabled_accounts = [a["username"] for a in accounts_cfg if a["enabled"]]
+            logger.info("Round #%d | enabled accounts: %s", check_round, enabled_accounts)
 
-            if is_live:
-                recorded_file, duration_s = record_live(TIKTOK_USERNAME)
-                if recorded_file is None:
-                    logger.warning("No recording file was created (stream ended immediately or yt-dlp failed).")
+            rate_limited_hit = False
+            for idx, uname in enumerate(enabled_accounts):
+                if stop_event.is_set():
+                    break
+                if uname in recording_threads and recording_threads[uname].is_alive():
+                    logger.info("[@%s] Already recording; skipping check.", uname)
+                    continue
+
+                if idx > 0:
+                    stop_event.wait(random.uniform(3, 6))
+
+                now_dt = datetime.now(timezone.utc)
+                try:
+                    is_live, reason, should_backoff = check_is_live(session, uname)
+                except Exception as exc:
+                    logger.error("[@%s] Round #%d check error: %s", uname, check_round, exc)
                     publish_status(
-                        state="idle",
-                        is_live=False,
-                        recording_started_at=None,
-                        current_file=None,
-                        elapsed_seconds=0,
-                        file_size_bytes=0,
-                        file_size_mb=0.0,
-                        bitrate_mb_per_min=0.0,
-                        status_detail="no_file_created",
+                        account=uname,
+                        account_updates={
+                            "state": "monitoring",
+                            "last_check_at": now_dt.isoformat(),
+                            "status_detail": f"check_error: {exc}",
+                            "last_error": str(exc),
+                        },
+                        check_count=check_round,
+                        last_check_at=now_dt.isoformat(),
                     )
-                    return 0
+                    continue
 
-                size_mb = recorded_file.stat().st_size / (1024 * 1024)
-                logger.info("Recording complete: %s (%.2f MB, %ds)", recorded_file.name, size_mb, duration_s)
+                logger.info("[@%s] Round #%d -> is_live=%s (%s)", uname, check_round, is_live, reason)
 
-                uploaded = upload_and_cleanup(recorded_file, duration_s)
-                if not uploaded:
-                    logger.error("Failed to upload %s to Hugging Face Dataset.", recorded_file.name)
-                    return 1
+                if should_backoff:
+                    logger.warning("[@%s] Backing off immediately (%s).", uname, reason)
+                    publish_status(
+                        account=uname,
+                        account_updates={
+                            "state": "rate_limited",
+                            "last_check_at": now_dt.isoformat(),
+                            "next_check_at": None,
+                            "is_live": False,
+                            "status_detail": reason,
+                            "last_error": reason,
+                        },
+                        check_count=check_round,
+                        last_check_at=now_dt.isoformat(),
+                    )
+                    rate_limited_hit = True
+                    break
+
+                if is_live:
+                    if active_recording_count() >= MAX_CONCURRENT_RECORDINGS:
+                        logger.warning("[@%s] Live detected but max concurrent recordings (%d) reached.", uname, MAX_CONCURRENT_RECORDINGS)
+                        publish_status(
+                            account=uname,
+                            account_updates={
+                                "state": "monitoring",
+                                "is_live": True,
+                                "last_check_at": now_dt.isoformat(),
+                                "status_detail": "live_waiting_slot",
+                            },
+                        )
+                        continue
+                    if free_disk_mb() < MIN_FREE_DISK_MB:
+                        logger.warning("[@%s] Low disk space (<%d MB); deferring new recording.", uname, MIN_FREE_DISK_MB)
+                        publish_status(
+                            account=uname,
+                            account_updates={
+                                "state": "monitoring",
+                                "is_live": True,
+                                "last_check_at": now_dt.isoformat(),
+                                "status_detail": "low_disk_space",
+                            },
+                        )
+                        continue
+
+                    t = threading.Thread(
+                        target=record_and_upload_worker,
+                        args=(uname,),
+                        name=f"rec-{uname}",
+                        daemon=True,
+                    )
+                    recording_threads[uname] = t
+                    t.start()
+                    continue
+
+                publish_status(
+                    account=uname,
+                    account_updates={
+                        "state": "monitoring",
+                        "is_live": False,
+                        "last_check_at": now_dt.isoformat(),
+                        "status_detail": reason,
+                        "last_error": None,
+                    },
+                    check_count=check_round,
+                    last_check_at=now_dt.isoformat(),
+                )
+
+            # Decide whether to keep polling or wait for active recordings
+            elapsed = time.monotonic() - start_time
+            ongoing = active_recording_count()
+
+            if rate_limited_hit and ongoing == 0:
                 return 0
 
-            elapsed = time.monotonic() - start_time
-            if MAX_WATCH_SECONDS <= 0 or elapsed + CHECK_INTERVAL > MAX_WATCH_SECONDS:
-                logger.info(
-                    "@%s is still offline after %d check(s) (%.0fs elapsed). Exiting cleanly until next run.",
-                    TIKTOK_USERNAME,
-                    check_num,
-                    elapsed,
-                )
-                publish_status(
-                    state="idle",
-                    check_count=check_num,
-                    last_check_at=now_dt.isoformat(),
-                    next_check_at=None,
-                    is_live=False,
-                    status_detail=reason,
-                    last_error=None,
-                )
+            if ongoing > 0 and elapsed + CHECK_INTERVAL > MAX_WATCH_SECONDS:
+                logger.info("Monitoring window ended, waiting for %d active recording(s) to finish & upload...", ongoing)
+                for uname, t in list(recording_threads.items()):
+                    t.join()
+                return 0
+
+            if (MAX_WATCH_SECONDS <= 0 or elapsed + CHECK_INTERVAL > MAX_WATCH_SECONDS) and ongoing == 0:
+                logger.info("Window finished after %d round(s) (%.0fs). Exiting cleanly.", check_round, elapsed)
+                with status_lock:
+                    for uname, entry in run_status["accounts"].items():
+                        if entry.get("state") == "monitoring":
+                            entry["state"] = "idle"
+                            entry["next_check_at"] = None
+                publish_status(next_check_at=None)
                 return 0
 
             wait_s = max(60, CHECK_INTERVAL + random.uniform(-10, 15))
             next_dt = datetime.now(timezone.utc) + timedelta(seconds=wait_s)
-            publish_status(
-                state="monitoring",
-                check_count=check_num,
-                last_check_at=now_dt.isoformat(),
-                next_check_at=next_dt.isoformat(),
-                is_live=False,
-                status_detail=reason,
-                last_error=None,
-            )
-            logger.info("Offline. Next check in %.0fs...", wait_s)
+            with status_lock:
+                for uname, entry in run_status["accounts"].items():
+                    if entry.get("enabled", True) and uname not in recording_threads and entry.get("state") == "monitoring":
+                        entry["next_check_at"] = next_dt.isoformat()
+            publish_status(next_check_at=next_dt.isoformat())
+            logger.info("Sleeping %.0fs before next check round (%d active recording(s))...", wait_s, ongoing)
             stop_event.wait(wait_s)
 
+        # Wait for graceful upload of any interrupted recordings
+        for uname, t in list(recording_threads.items()):
+            logger.info("Waiting for @%s recording thread to complete upload...", uname)
+            t.join(timeout=180)
         return 0
     finally:
         COOKIES_PATH.unlink(missing_ok=True)

@@ -52,6 +52,7 @@ except ValueError:
 
 CONFIG_FILE_IN_REPO = "config.json"
 STATUS_FILE_IN_REPO = "status.json"
+CONTROL_POLL_SECONDS = 15
 STATUS_HEARTBEAT_SECONDS = 45
 MAX_JOB_MINUTES = 350
 MAX_CONCURRENT_RECORDINGS = 3
@@ -71,7 +72,9 @@ status_upload_lock = threading.Lock()
 procs_lock = threading.Lock()
 active_processes: dict[str, subprocess.Popen] = {}
 recording_threads: dict[str, threading.Thread] = {}
+manual_stop_accounts: set[str] = set()
 interrupted = False
+last_force_check_seen: Optional[str] = None
 
 hf_api: Optional[HfApi] = HfApi(token=HF_TOKEN) if HF_TOKEN else None
 
@@ -178,7 +181,53 @@ def load_previous_status() -> None:
         logger.debug("Could not load previous status.json (%s)", exc)
 
 
-def load_tracked_accounts() -> list[dict]:
+def fetch_config_raw() -> Optional[dict]:
+    """Fetch full config.json dict from HF Dataset (accounts, stop_requests, force_check_at)."""
+    if not HF_TOKEN or not HF_REPO_ID:
+        return None
+    try:
+        url = f"https://huggingface.co/datasets/{HF_REPO_ID}/resolve/main/{CONFIG_FILE_IN_REPO}?t={time.time()}"
+        resp = requests.get(url, headers={"Authorization": f"Bearer {HF_TOKEN}"}, timeout=15)
+        if resp.status_code == 200:
+            data = resp.json()
+            if isinstance(data, dict):
+                return data
+    except Exception as exc:
+        logger.debug("Could not fetch config.json (%s)", exc)
+    return None
+
+
+def parse_iso_dt(value: Optional[str]) -> Optional[datetime]:
+    if not value or not isinstance(value, str):
+        return None
+    try:
+        normalized = value.replace("Z", "+00:00")
+        dt = datetime.fromisoformat(normalized)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+    except ValueError:
+        return None
+
+
+def should_stop_recording(cfg: Optional[dict], username: str, started_dt: datetime) -> bool:
+    """Return True if user requested graceful stop for this account or globally after recording started."""
+    if not cfg:
+        return False
+    stop_all_dt = parse_iso_dt(cfg.get("stop_all_at"))
+    if stop_all_dt and stop_all_dt >= started_dt:
+        return True
+    stop_map = cfg.get("stop_requests")
+    if isinstance(stop_map, dict):
+        for k, val in stop_map.items():
+            if k.lower() == username.lower():
+                req_dt = parse_iso_dt(val)
+                if req_dt and req_dt >= started_dt:
+                    return True
+    return False
+
+
+def load_tracked_accounts(cfg: Optional[dict] = None) -> list[dict]:
     """Read enabled/disabled accounts from HF Dataset config.json; fallback to TIKTOK_USERNAME."""
     fallback = []
     if DEFAULT_TIKTOK_USERNAME:
@@ -187,34 +236,26 @@ def load_tracked_accounts() -> list[dict]:
             if u:
                 fallback.append({"username": u, "enabled": True})
 
-    if not HF_TOKEN or not HF_REPO_ID:
-        return fallback
-
-    try:
-        url = f"https://huggingface.co/datasets/{HF_REPO_ID}/resolve/main/{CONFIG_FILE_IN_REPO}?t={int(time.time())}"
-        resp = requests.get(url, headers={"Authorization": f"Bearer {HF_TOKEN}"}, timeout=15)
-        if resp.status_code == 200:
-            data = resp.json()
-            raw_list = data.get("accounts", [])
-            parsed = []
-            seen = set()
-            for item in raw_list:
-                if isinstance(item, str):
-                    u = sanitize_username(item)
-                    enabled = True
-                elif isinstance(item, dict):
-                    u = sanitize_username(str(item.get("username", "")))
-                    enabled = bool(item.get("enabled", True))
-                else:
-                    continue
-                key = u.lower()
-                if u and key not in seen:
-                    seen.add(key)
-                    parsed.append({"username": u, "enabled": enabled})
-            if parsed:
-                return parsed
-    except Exception as exc:
-        logger.warning("Failed to fetch config.json (%s); using fallback TIKTOK_USERNAME.", exc)
+    data = cfg if cfg is not None else fetch_config_raw()
+    if data:
+        raw_list = data.get("accounts", [])
+        parsed = []
+        seen = set()
+        for item in raw_list:
+            if isinstance(item, str):
+                u = sanitize_username(item)
+                enabled = True
+            elif isinstance(item, dict):
+                u = sanitize_username(str(item.get("username", "")))
+                enabled = bool(item.get("enabled", True))
+            else:
+                continue
+            key = u.lower()
+            if u and key not in seen:
+                seen.add(key)
+                parsed.append({"username": u, "enabled": enabled})
+        if parsed:
+            return parsed
 
     return fallback
 
@@ -696,22 +737,53 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
 
     hb_stop = threading.Event()
 
-    def heartbeat():
-        while not hb_stop.wait(STATUS_HEARTBEAT_SECONDS):
-            elapsed = max(1, int(time.monotonic() - started_mono))
-            size_b = current_recording_size_bytes(prefix)
-            size_mb = round(size_b / (1024 * 1024), 2)
-            rate = round(size_mb / (elapsed / 60.0), 2) if elapsed >= 15 and size_mb > 0 else 0.0
+    def terminate_this_recording():
+        manual_stop_accounts.add(username)
+        with procs_lock:
+            p = active_processes.get(username)
+        if p is not None and p.poll() is None:
+            logger.info("[@%s] Graceful stop requested via dashboard — finalizing file for upload...", username)
             publish_status(
                 account=username,
-                account_updates={
-                    "state": "recording",
-                    "elapsed_seconds": elapsed,
-                    "file_size_bytes": size_b,
-                    "file_size_mb": size_mb,
-                    "bitrate_mb_per_min": rate,
-                },
+                account_updates={"status_detail": "stopping_and_saving"},
             )
+            try:
+                p.terminate()
+            except OSError:
+                pass
+            try:
+                p.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                logger.warning("[@%s] Process did not exit after SIGTERM; sending SIGKILL.", username)
+                try:
+                    p.kill()
+                except OSError:
+                    pass
+
+    def heartbeat():
+        last_hb = time.monotonic()
+        while not hb_stop.wait(CONTROL_POLL_SECONDS):
+            cfg = fetch_config_raw()
+            if should_stop_recording(cfg, username, started_dt):
+                terminate_this_recording()
+                return
+
+            if time.monotonic() - last_hb >= STATUS_HEARTBEAT_SECONDS:
+                last_hb = time.monotonic()
+                elapsed = max(1, int(time.monotonic() - started_mono))
+                size_b = current_recording_size_bytes(prefix)
+                size_mb = round(size_b / (1024 * 1024), 2)
+                rate = round(size_mb / (elapsed / 60.0), 2) if elapsed >= 15 and size_mb > 0 else 0.0
+                publish_status(
+                    account=username,
+                    account_updates={
+                        "state": "recording",
+                        "elapsed_seconds": elapsed,
+                        "file_size_bytes": size_b,
+                        "file_size_mb": size_mb,
+                        "bitrate_mb_per_min": rate,
+                    },
+                )
 
     hb_thread = threading.Thread(target=heartbeat, name=f"hb-{username}", daemon=True)
     hb_thread.start()
@@ -748,7 +820,8 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
         logger.info("[@%s] yt-dlp exited with code %s (interrupted=%s)", username, exit_code, interrupted)
 
         # Fallback: direct ffmpeg stream-copy if yt-dlp produced no file and we have a stream URL
-        if not interrupted and direct_stream_url and find_recorded_file(prefix, output_path) is None:
+        was_stopped = interrupted or (username in manual_stop_accounts)
+        if not was_stopped and direct_stream_url and find_recorded_file(prefix, output_path) is None:
             logger.warning("[@%s] yt-dlp produced no file; falling back to ffmpeg stream copy.", username)
             raw_ext = ".flv" if ".flv" in direct_stream_url.lower() else ".mp4"
             raw_out = RECORDINGS_DIR / f"{prefix}_raw{raw_ext}"
@@ -791,6 +864,7 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
     size_mb = recorded_file.stat().st_size / (1024 * 1024)
     logger.info("[@%s] Recording complete: %s (%.2f MB, %ds)", username, recorded_file.name, size_mb, duration_s)
     upload_and_cleanup(username, recorded_file, duration_s)
+    manual_stop_accounts.discard(username)
 
 
 def active_recording_count() -> int:
@@ -802,6 +876,7 @@ def active_recording_count() -> int:
 
 
 def main() -> int:
+    global last_force_check_seen
     logger.info(
         "Starting multi-account monitor | interval=~%ds | window=%ds | max_concurrent=%d | target=%s/%s",
         CHECK_INTERVAL,
@@ -820,7 +895,10 @@ def main() -> int:
 
         while not stop_event.is_set():
             check_round += 1
-            accounts_cfg = load_tracked_accounts()
+            cfg_raw = fetch_config_raw()
+            if cfg_raw and cfg_raw.get("force_check_at"):
+                last_force_check_seen = cfg_raw.get("force_check_at")
+            accounts_cfg = load_tracked_accounts(cfg_raw)
             if not accounts_cfg:
                 logger.error("No TikTok accounts configured (config.json empty and TIKTOK_USERNAME unset).")
                 publish_status(state="error", status_detail="no_accounts_configured", last_error="No accounts configured")
@@ -973,7 +1051,23 @@ def main() -> int:
                         entry["next_check_at"] = next_dt.isoformat()
             publish_status(next_check_at=next_dt.isoformat())
             logger.info("Sleeping %.0fs before next check round (%d active recording(s))...", wait_s, ongoing)
-            stop_event.wait(wait_s)
+
+            # Sleep in short chunks so dashboard "Check Now" wakes us up within ~15s
+            sleep_deadline = time.monotonic() + wait_s
+            while not stop_event.is_set() and time.monotonic() < sleep_deadline:
+                remaining = sleep_deadline - time.monotonic()
+                stop_event.wait(min(CONTROL_POLL_SECONDS, max(1.0, remaining)))
+                if stop_event.is_set():
+                    break
+                poll_cfg = fetch_config_raw()
+                force_ts = poll_cfg.get("force_check_at") if poll_cfg else None
+                if force_ts and force_ts != last_force_check_seen:
+                    force_dt = parse_iso_dt(force_ts)
+                    run_start_dt = parse_iso_dt(run_status.get("run_started_at"))
+                    if force_dt and (run_start_dt is None or force_dt >= run_start_dt):
+                        logger.info("Manual 'Check Now' signal received (%s) — checking immediately!", force_ts)
+                        last_force_check_seen = force_ts
+                        break
 
         # Wait for graceful upload of any interrupted recordings
         for uname, t in list(recording_threads.items()):

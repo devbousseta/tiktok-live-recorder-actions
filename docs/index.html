@@ -10,9 +10,9 @@
   <style>
     :root {
       --bg: #070b14;
-      --bg-elevated: rgba(15, 23, 42, 0.78);
-      --bg-card: rgba(15, 23, 42, 0.65);
-      --bg-hover: rgba(30, 41, 59, 0.75);
+      --bg-elevated: rgba(15, 23, 42, 0.80);
+      --bg-card: rgba(15, 23, 42, 0.66);
+      --bg-hover: rgba(30, 41, 59, 0.78);
       --border: rgba(148, 163, 184, 0.14);
       --border-strong: rgba(148, 163, 184, 0.28);
       --text: #f1f5f9;
@@ -37,9 +37,9 @@
 
     [data-theme="light"] {
       --bg: #f4f6fb;
-      --bg-elevated: rgba(255, 255, 255, 0.92);
+      --bg-elevated: rgba(255, 255, 255, 0.94);
       --bg-card: rgba(255, 255, 255, 0.88);
-      --bg-hover: rgba(241, 245, 249, 0.95);
+      --bg-hover: rgba(241, 245, 249, 0.96);
       --border: rgba(15, 23, 42, 0.09);
       --border-strong: rgba(15, 23, 42, 0.18);
       --text: #0f172a;
@@ -49,7 +49,6 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     html, body {
       font-family: var(--font);
       background: var(--bg);
@@ -65,16 +64,16 @@
       inset: 0;
       pointer-events: none;
       background:
-        radial-gradient(600px circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 55%),
+        radial-gradient(620px circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 55%),
         radial-gradient(500px circle at 85% 0%, rgba(16, 185, 129, 0.10), transparent 55%),
-        radial-gradient(550px circle at 50% 100%, rgba(239, 68, 68, 0.07), transparent 60%);
+        radial-gradient(560px circle at 50% 100%, rgba(239, 68, 68, 0.07), transparent 60%);
       z-index: 0;
     }
 
     .container {
       position: relative;
       z-index: 1;
-      max-width: 1180px;
+      max-width: 1200px;
       margin: 0 auto;
       padding: 20px 18px 56px;
     }
@@ -95,149 +94,61 @@
       margin-bottom: 20px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-    }
-
+    .brand { display: flex; align-items: center; gap: 13px; }
     .brand-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
-      display: grid;
-      place-items: center;
+      width: 44px; height: 44px; border-radius: 13px;
+      display: grid; place-items: center;
       background: linear-gradient(135deg, #ef4444, #6366f1);
-      color: #fff;
-      flex-shrink: 0;
+      color: #fff; flex-shrink: 0;
       box-shadow: 0 8px 24px -8px rgba(239, 68, 68, 0.55);
     }
+    .brand-title { font-size: 1.08rem; font-weight: 700; }
+    .brand-sub { font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    .brand-title {
-      font-size: 1.08rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .brand-sub {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    .handle-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      color: var(--text);
-      background: var(--primary-soft);
-      border: 1px solid rgba(99, 102, 241, 0.25);
-      padding: 1px 9px;
-      border-radius: 999px;
-      font-weight: 600;
-      text-decoration: none;
-      direction: ltr;
-      transition: 0.2s;
-    }
-    .handle-pill:hover { background: rgba(99, 102, 241, 0.25); }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
     /* Buttons */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-card);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 11px;
-      font-family: var(--font);
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.18s ease;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text);
+      padding: 8px 14px; border-radius: 11px; font-family: var(--font); font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; text-decoration: none; transition: all 0.18s ease; white-space: nowrap;
     }
     .btn:hover { background: var(--bg-hover); transform: translateY(-1px); }
-    .btn:active { transform: translateY(0); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
-
     .btn-primary {
       background: linear-gradient(135deg, #6366f1, #4f46e5);
-      border-color: transparent;
-      color: #fff;
+      border-color: transparent; color: #fff;
       box-shadow: 0 8px 20px -8px rgba(99, 102, 241, 0.65);
     }
     .btn-primary:hover { filter: brightness(1.08); background: linear-gradient(135deg, #6366f1, #4f46e5); }
-
-    .btn-success {
-      background: var(--success-soft);
-      border-color: rgba(16, 185, 129, 0.3);
-      color: var(--success);
-    }
-    .btn-success:hover { background: rgba(16, 185, 129, 0.24); }
-
-    .btn-danger {
-      background: var(--danger-soft);
-      border-color: rgba(239, 68, 68, 0.3);
-      color: var(--danger);
-    }
-
-    .btn-icon {
-      padding: 8px;
-      width: 36px;
-      height: 36px;
-    }
-
-    .btn-sm { padding: 6px 11px; font-size: 0.79rem; border-radius: 9px; }
+    .btn-success { background: var(--success-soft); border-color: rgba(16, 185, 129, 0.3); color: var(--success); }
+    .btn-danger { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.3); color: var(--danger); }
+    .btn-icon { padding: 8px; width: 36px; height: 36px; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 9px; }
 
     .spin { animation: spin 0.9s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
-
     @keyframes pulseDot {
       0%, 100% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
       50% { box-shadow: 0 0 0 8px transparent; opacity: 0.78; }
     }
 
-    /* Banner */
+    /* Notice Banner */
     .notice-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 18px;
-      border-radius: var(--radius-sm);
-      background: var(--primary-soft);
-      border: 1px solid rgba(99, 102, 241, 0.3);
-      margin-bottom: 18px;
-      font-size: 0.88rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 18px; border-radius: var(--radius-sm);
+      background: var(--primary-soft); border: 1px solid rgba(99, 102, 241, 0.3);
+      margin-bottom: 18px; font-size: 0.88rem;
     }
-    .notice-banner.hidden { display: none; }
 
-    /* Hero Status Card */
+    /* Hero */
     .hero {
-      position: relative;
-      overflow: hidden;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      backdrop-filter: blur(18px);
-      box-shadow: var(--shadow);
-      margin-bottom: 20px;
-      transition: border-color 0.25s ease;
+      position: relative; overflow: hidden;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px;
+      backdrop-filter: blur(18px); box-shadow: var(--shadow);
+      margin-bottom: 20px; transition: border-color 0.25s ease;
     }
     .hero.state-recording {
       border-color: rgba(239, 68, 68, 0.5);
@@ -247,39 +158,18 @@
       border-color: rgba(56, 189, 248, 0.45);
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.10), var(--bg-card) 55%);
     }
-    .hero.state-monitoring {
-      border-color: rgba(16, 185, 129, 0.38);
-    }
+    .hero.state-monitoring { border-color: rgba(16, 185, 129, 0.38); }
     .hero.state-rate_limited, .hero.state-error {
       border-color: rgba(245, 158, 11, 0.48);
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.10), var(--bg-card) 55%);
     }
 
-    .hero-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 18px;
-    }
-
+    .hero-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 18px; }
     .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      margin-bottom: 10px;
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; margin-bottom: 10px;
     }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: currentColor;
-      display: inline-block;
-    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; display: inline-block; }
     .state-recording .status-badge { background: var(--danger-soft); color: var(--danger); }
     .state-recording .dot { animation: pulseDot 1.3s ease-in-out infinite; }
     .state-uploading .status-badge { background: var(--info-soft); color: var(--info); }
@@ -289,421 +179,180 @@
     .state-rate_limited .status-badge, .state-error .status-badge { background: var(--warning-soft); color: var(--warning); }
     .state-idle .status-badge, .state-unknown .status-badge { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
 
-    .hero-heading {
-      font-size: 1.48rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-      line-height: 1.35;
-    }
-
-    .hero-meta {
-      color: var(--text-muted);
-      font-size: 0.89rem;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 18px;
-      align-items: center;
-    }
+    .hero-heading { font-size: 1.44rem; font-weight: 700; margin-bottom: 6px; line-height: 1.35; }
+    .hero-meta { color: var(--text-muted); font-size: 0.87rem; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 
     .live-timer-box {
-      text-align: center;
-      background: rgba(0, 0, 0, 0.22);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 22px;
-      min-width: 185px;
+      text-align: center; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 22px; min-width: 185px;
     }
     [data-theme="light"] .live-timer-box { background: rgba(15, 23, 42, 0.04); }
+    .live-timer-label { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 2px; }
+    .live-timer-value { font-size: 1.92rem; font-weight: 700; direction: ltr; font-variant-numeric: tabular-nums; letter-spacing: 0.03em; }
+    .live-timer-sub { font-size: 0.77rem; color: var(--text-dim); margin-top: 2px; }
 
-    .live-timer-label {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      margin-bottom: 2px;
+    /* Active Recordings Stack */
+    .active-streams-wrap { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+    .active-stream-card {
+      padding: 14px 16px; border-radius: 13px;
+      background: rgba(148, 163, 184, 0.06); border: 1px solid var(--border-strong);
     }
-    .live-timer-value {
-      font-size: 1.95rem;
-      font-weight: 700;
-      direction: ltr;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.03em;
-    }
-    .live-timer-sub {
-      font-size: 0.78rem;
-      color: var(--text-dim);
-      margin-top: 2px;
-      direction: ltr;
-    }
-
-    .progress-wrap {
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-    }
-    .progress-wrap.hidden { display: none; }
-
-    .progress-info {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.83rem;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-    .progress-bar {
-      height: 9px;
-      background: rgba(148, 163, 184, 0.16);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #ef4444, #f97316);
-      transition: width 0.5s ease;
-    }
-    .hero.state-uploading .progress-fill {
-      background: linear-gradient(90deg, #38bdf8, #6366f1);
-      width: 100% !important;
-      animation: shimmer 1.4s linear infinite;
-      background-size: 200% 100%;
-    }
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    .hero-stats-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .mini-stat {
-      padding: 10px 13px;
-      border-radius: 12px;
-      background: rgba(148, 163, 184, 0.06);
-      border: 1px solid var(--border);
-    }
-    .mini-stat-label { font-size: 0.74rem; color: var(--text-dim); }
-    .mini-stat-val { font-size: 0.94rem; font-weight: 700; margin-top: 2px; direction: ltr; text-align: right; word-break: break-all; }
+    .active-stream-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .progress-bar { height: 8px; background: rgba(148, 163, 184, 0.16); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+    .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ef4444, #f97316); transition: width 0.5s ease; }
+    .progress-fill.uploading { background: linear-gradient(90deg, #38bdf8, #6366f1); width: 100% !important; background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .stream-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.8rem; color: var(--text-muted); }
 
     /* KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 22px;
-    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
     @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
-
     .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 16px 18px;
-      backdrop-filter: blur(14px);
-      display: flex;
-      align-items: center;
-      gap: 14px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 16px 18px; backdrop-filter: blur(14px); display: flex; align-items: center; gap: 14px;
     }
-    .kpi-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
+    .kpi-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; }
     .kpi-label { font-size: 0.79rem; color: var(--text-muted); }
-    .kpi-value { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+    .kpi-value { font-size: 1.24rem; font-weight: 700; line-height: 1.3; }
     .kpi-sub { font-size: 0.74rem; color: var(--text-dim); margin-top: 1px; }
 
-    /* Sections */
+    /* Cards */
     .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      backdrop-filter: blur(16px);
-      box-shadow: var(--shadow);
-      margin-bottom: 20px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; backdrop-filter: blur(16px); box-shadow: var(--shadow); margin-bottom: 20px;
     }
+    .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .card-title { font-size: 1.07rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .count-pill { font-size: 0.75rem; padding: 2px 9px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-hover); font-weight: 700; }
 
-    .card-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
+    /* Accounts Manager */
+    .add-account-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .accounts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .account-card {
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px; transition: 0.2s;
     }
-    .card-title {
-      font-size: 1.08rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .account-card:hover { border-color: var(--border-strong); }
+    .account-card.is-recording { border-color: rgba(239, 68, 68, 0.55); box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25); }
+    .account-card.is-paused { opacity: 0.65; }
+    .account-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .account-handle {
+      font-weight: 700; font-size: 0.94rem; color: var(--text); text-decoration: none; direction: ltr;
+      display: inline-flex; align-items: center; gap: 6px;
     }
-    .count-pill {
-      font-size: 0.75rem;
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: var(--primary-soft);
-      color: var(--primary-hover);
-      font-weight: 700;
+    .account-handle:hover { color: var(--primary-hover); }
+    .account-meta { font-size: 0.78rem; color: var(--text-muted); display: flex; flex-wrap: wrap; gap: 6px 12px; }
+    .account-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 9px; border-top: 1px solid var(--border); }
+
+    /* Toggle Switch */
+    .switch { position: relative; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 0.78rem; color: var(--text-muted); }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .slider {
+      width: 38px; height: 22px; background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px; position: relative; transition: 0.2s;
     }
+    .slider::before {
+      content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; top: 3px; right: 3px; transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--success); }
+    .switch input:checked + .slider::before { transform: translateX(-16px); }
 
     /* Toolbar */
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
     .search-input, .select-input {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-      padding: 8px 13px;
-      border-radius: 10px;
-      font-family: var(--font);
-      font-size: 0.85rem;
-      outline: none;
-      transition: border-color 0.2s;
+      background: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text);
+      padding: 8px 13px; border-radius: 10px; font-family: var(--font); font-size: 0.85rem; outline: none;
     }
-    .search-input { flex: 1; min-width: 190px; }
+    .search-input { flex: 1; min-width: 185px; }
     .search-input:focus, .select-input:focus { border-color: var(--primary); }
 
-    /* Videos Grid / List */
-    .videos-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 14px;
-    }
+    /* Videos Grid / Table */
+    .videos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
     .video-card {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      transition: all 0.2s ease;
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px;
+      padding: 15px; display: flex; flex-direction: column; gap: 11px; transition: 0.2s;
     }
     .video-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
     .video-card.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
-
-    .video-card-top {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-    }
+    .video-card-top { display: flex; align-items: flex-start; gap: 10px; }
     .video-thumb {
-      width: 44px;
-      height: 44px;
-      border-radius: 11px;
+      width: 44px; height: 44px; border-radius: 11px;
       background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(239, 68, 68, 0.18));
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      color: var(--primary-hover);
-      flex-shrink: 0;
+      border: 1px solid var(--border); display: grid; place-items: center; color: var(--primary-hover); flex-shrink: 0;
     }
     .video-meta { flex: 1; min-width: 0; }
-    .video-name {
-      font-size: 0.84rem;
-      font-weight: 700;
-      direction: ltr;
-      text-align: right;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .video-date {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-    .video-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      font-size: 0.75rem;
-    }
-    .tag {
-      padding: 2px 8px;
-      border-radius: 7px;
-      background: rgba(148, 163, 184, 0.11);
-      color: var(--text-muted);
-      font-weight: 600;
-      direction: ltr;
-    }
-    .video-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-top: auto;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
+    .video-name { font-size: 0.83rem; font-weight: 700; direction: ltr; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .video-date { font-size: 0.77rem; color: var(--text-muted); margin-top: 2px; }
+    .video-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.74rem; }
+    .tag { padding: 2px 8px; border-radius: 7px; background: rgba(148, 163, 184, 0.11); color: var(--text-muted); font-weight: 600; direction: ltr; }
+    .tag-user { background: var(--primary-soft); color: var(--primary-hover); }
+    .video-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
     .video-actions .btn-primary { flex: 1; }
 
-    /* Table */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td {
-      padding: 11px 10px;
-      text-align: right;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-    }
+    th, td { padding: 11px 10px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; }
-    tr:hover td { background: rgba(148, 163, 184, 0.04); }
     .ltr { direction: ltr; display: inline-block; }
 
-    /* Empty state */
-    .empty-state {
-      text-align: center;
-      padding: 40px 20px;
-      color: var(--text-muted);
-    }
-    .empty-state svg { opacity: 0.45; margin-bottom: 10px; }
-    .empty-state p { font-size: 0.92rem; margin-bottom: 6px; }
-    .empty-state small { color: var(--text-dim); font-size: 0.8rem; }
-
-    /* Runs list */
-    .runs-list { display: flex; flex-direction: column; gap: 9px; }
-    .run-item {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      font-size: 0.84rem;
-    }
-    .run-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .pill {
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
+    /* Pills */
+    .pill { padding: 2px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
     .pill-success { background: var(--success-soft); color: var(--success); }
     .pill-running { background: var(--info-soft); color: var(--info); }
     .pill-queued { background: var(--warning-soft); color: var(--warning); }
     .pill-failed { background: var(--danger-soft); color: var(--danger); }
+    .pill-muted { background: rgba(148, 163, 184, 0.14); color: var(--text-muted); }
 
-    /* Modal */
+    /* Runs */
+    .runs-list { display: flex; flex-direction: column; gap: 9px; }
+    .run-item {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 14px; border-radius: 12px; background: var(--bg-elevated); border: 1px solid var(--border); font-size: 0.84rem;
+    }
+    .run-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .empty-state { text-align: center; padding: 34px 20px; color: var(--text-muted); }
+    .empty-state svg { opacity: 0.45; margin-bottom: 10px; }
+    .empty-state p { font-size: 0.92rem; margin-bottom: 5px; }
+    .empty-state small { color: var(--text-dim); font-size: 0.79rem; }
+
+    /* Modals */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.74);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      z-index: 100;
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.74); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 18px; z-index: 100;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%;
-      max-width: 520px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: var(--shadow);
-      max-height: 92vh;
-      overflow-y: auto;
+      width: 100%; max-width: 520px; background: var(--bg-elevated); border: 1px solid var(--border-strong);
+      border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); max-height: 92vh; overflow-y: auto;
     }
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-    .modal-title { font-size: 1.08rem; font-weight: 700; }
+    .modal.modal-wide { max-width: 780px; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .modal-title { font-size: 1.07rem; font-weight: 700; }
     .form-group { margin-bottom: 14px; }
-    .form-group label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-    }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; }
     .form-group input {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-      padding: 9px 12px;
-      border-radius: 10px;
-      font-family: var(--font);
-      font-size: 0.86rem;
-      direction: ltr;
+      width: 100%; background: var(--bg); border: 1px solid var(--border-strong); color: var(--text);
+      padding: 9px 12px; border-radius: 10px; font-family: var(--font); font-size: 0.86rem; direction: ltr;
     }
     .form-hint { font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; }
     .form-hint a { color: var(--primary-hover); }
-
-    /* Video Preview */
-    .modal.modal-wide { max-width: 780px; }
-    video#previewVideo {
-      width: 100%;
-      max-height: 65vh;
-      border-radius: 12px;
-      background: #000;
-    }
+    video#previewVideo { width: 100%; max-height: 65vh; border-radius: 12px; background: #000; }
 
     /* Toast */
-    .toast-wrap {
-      position: fixed;
-      bottom: 20px;
-      left: 20px;
-      z-index: 200;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .toast-wrap { position: fixed; bottom: 20px; left: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
     .toast {
-      background: var(--bg-elevated);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      box-shadow: var(--shadow);
-      animation: slideUp 0.2s ease;
+      background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border-strong);
+      padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
+      box-shadow: var(--shadow); animation: slideUp 0.2s ease;
     }
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-    .footer {
-      text-align: center;
-      color: var(--text-dim);
-      font-size: 0.78rem;
-      margin-top: 10px;
-    }
+    .footer { text-align: center; color: var(--text-dim); font-size: 0.78rem; margin-top: 10px; }
     .footer a { color: var(--text-muted); text-decoration: none; }
-    .footer a:hover { color: var(--text); }
-
-    input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--primary);
-      cursor: pointer;
-    }
-
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -721,8 +370,7 @@
         <div>
           <div class="brand-title">لوحة مراقبة تسجيل TikTok Live</div>
           <div class="brand-sub">
-            <span>الحساب المستهدف:</span>
-            <a id="tiktokLink" class="handle-pill" href="https://www.tiktok.com/@mohamedbariz1959/live" target="_blank" rel="noopener">@mohamedbariz1959</a>
+            <span id="headerSummary">مراقبة متعددة الحسابات وتسجيل تلقائي بأعلى جودة</span>
           </div>
         </div>
       </div>
@@ -743,32 +391,17 @@
           تحديث
         </button>
 
-        <button id="triggerBtn" class="btn btn-primary" title="بدء فحص جديد على GitHub Actions">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
+        <button id="triggerBtn" class="btn btn-primary" title="بدء فحص فوري على GitHub Actions">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
           فحص الآن
         </button>
 
         <button id="themeBtn" class="btn btn-icon" title="تبديل المظهر">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="5"></circle>
-            <line x1="12" y1="1" x2="12" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="23"></line>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-            <line x1="1" y1="12" x2="3" y2="12"></line>
-            <line x1="21" y1="12" x2="23" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-          </svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
 
         <button id="settingsBtn" class="btn btn-icon" title="الإعدادات والربط">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </div>
     </header>
@@ -776,8 +409,8 @@
     <!-- Token Setup Notice -->
     <div id="tokenNotice" class="notice-banner hidden">
       <div>
-        <strong>اربط Hugging Face Token</strong> لعرض تقدم التسجيل المباشر وحجم الملف الحالي ومكتبة الفيديوهات المسجلة للتحميل.
-        <span style="color:var(--text-muted);display:block;font-size:0.79rem;">يُحفظ الـ Token محلياً في متصفحك فقط (localStorage) ولا يُرسل لأي طرف ثالث.</span>
+        <strong>اربط Hugging Face Token</strong> لإدارة الحسابات المراقَبة وعرض التقدم الحي ومكتبة الفيديوهات المسجلة للتحميل.
+        <span style="color:var(--text-muted);display:block;font-size:0.79rem;">يُحفظ الـ Token محلياً في متصفحك فقط (localStorage). لحفظ/تعديل الحسابات يلزم Token بصلاحية Write.</span>
       </div>
       <button id="openSettingsFromBanner" class="btn btn-primary btn-sm">إعداد الربط الآن</button>
     </div>
@@ -791,50 +424,32 @@
             <span id="statusBadgeText">جاري قراءة الحالة...</span>
           </div>
           <h1 id="heroHeading" class="hero-heading">جاري الاتصال بمصادر البيانات</h1>
-          <div id="heroMeta" class="hero-meta">
-            <span>آخر تحديث للوحة: <strong id="lastUiRefresh">—</strong></span>
-          </div>
+          <div id="heroMeta" class="hero-meta"></div>
         </div>
 
         <div class="live-timer-box">
-          <div id="timerLabel" class="live-timer-label">مدة التسجيل الحالية</div>
+          <div id="timerLabel" class="live-timer-label">الحالة</div>
           <div id="timerValue" class="live-timer-value">00:00:00</div>
-          <div id="timerSub" class="live-timer-sub">في انتظار البث</div>
+          <div id="timerSub" class="live-timer-sub">—</div>
         </div>
       </div>
 
-      <!-- Recording / Uploading Progress -->
-      <div id="progressWrap" class="progress-wrap hidden">
-        <div class="progress-info">
-          <span id="progressFile">—</span>
-          <span id="progressMeta">—</span>
-        </div>
-        <div class="progress-bar">
-          <div id="progressFill" class="progress-fill"></div>
-        </div>
-        <div class="hero-stats-row">
-          <div class="mini-stat">
-            <div class="mini-stat-label">حجم الملف الحالي</div>
-            <div id="statFileSize" class="mini-stat-val">0 MB</div>
-          </div>
-          <div class="mini-stat">
-            <div class="mini-stat-label">متوسط معدل التسجيل</div>
-            <div id="statBitrate" class="mini-stat-val">—</div>
-          </div>
-          <div class="mini-stat">
-            <div class="mini-stat-label">بداية التسجيل</div>
-            <div id="statStartedAt" class="mini-stat-val">—</div>
-          </div>
-          <div class="mini-stat">
-            <div class="mini-stat-label">الحد الأقصى للجلسة</div>
-            <div id="statMaxLimit" class="mini-stat-val">05:50:00</div>
-          </div>
-        </div>
-      </div>
+      <div id="activeStreamsWrap" class="active-streams-wrap hidden"></div>
     </section>
 
-    <!-- KPI Cards -->
+    <!-- KPI Grid -->
     <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:var(--danger-soft);color:var(--danger);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div>
+          <div class="kpi-label">الحسابات المراقَبة</div>
+          <div id="kpiAccounts" class="kpi-value">—</div>
+          <div id="kpiAccountsSub" class="kpi-sub">مفعّلة الآن</div>
+        </div>
+      </div>
+
       <div class="kpi-card">
         <div class="kpi-icon" style="background:var(--primary-soft);color:var(--primary-hover);">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
@@ -853,7 +468,7 @@
         <div>
           <div class="kpi-label">إجمالي الحجم</div>
           <div id="kpiSize" class="kpi-value">—</div>
-          <div class="kpi-sub">بأعلى جودة أصلية (.mp4)</div>
+          <div class="kpi-sub">أعلى جودة أصلية (.mp4)</div>
         </div>
       </div>
 
@@ -867,16 +482,25 @@
           <div id="kpiLastRunSub" class="kpi-sub">GitHub Actions</div>
         </div>
       </div>
+    </section>
 
-      <div class="kpi-card">
-        <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning);">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <!-- Multi-Account Manager -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          إدارة حسابات تيك توك المراقَبة
+          <span id="accountsCountPill" class="count-pill">0</span>
         </div>
-        <div>
-          <div class="kpi-label">آخر رفع مكتمل</div>
-          <div id="kpiLastUpload" class="kpi-value">—</div>
-          <div id="kpiLastUploadSub" class="kpi-sub">Hugging Face Dataset</div>
-        </div>
+        <span style="font-size:0.78rem;color:var(--text-dim);">تُسجَّل الحسابات المفعّلة بالتوازي تلقائياً (حتى 3 بثوث معاً)</span>
+      </div>
+
+      <div class="add-account-row">
+        <input id="newAccountInput" class="search-input" type="text" placeholder="أدخل اسم حساب تيك توك لإضافته (مثال: @username)..." style="direction:ltr;" />
+        <button id="addAccountBtn" class="btn btn-primary">+ إضافة حساب</button>
+      </div>
+
+      <div id="accountsContainer">
+        <div class="empty-state"><p>جاري تحميل قائمة الحسابات...</p></div>
       </div>
     </section>
 
@@ -895,7 +519,10 @@
       </div>
 
       <div class="toolbar">
-        <input id="searchInput" class="search-input" type="search" placeholder="ابحث باسم الملف أو التاريخ (مثال: 20261224)..." />
+        <input id="searchInput" class="search-input" type="search" placeholder="ابحث باسم الملف أو التاريخ..." />
+        <select id="accountFilterSelect" class="select-input">
+          <option value="all">كل الحسابات</option>
+        </select>
         <select id="sortSelect" class="select-input">
           <option value="newest">الأحدث أولاً</option>
           <option value="oldest">الأقدم أولاً</option>
@@ -910,9 +537,7 @@
       </div>
 
       <div id="videosContainer">
-        <div class="empty-state">
-          <p>جاري تحميل قائمة الفيديوهات...</p>
-        </div>
+        <div class="empty-state"><p>جاري تحميل قائمة الفيديوهات...</p></div>
       </div>
     </section>
 
@@ -931,11 +556,9 @@
     </section>
 
     <footer class="footer">
-      لوحة تحكم ثابتة مستضافة مجاناً على GitHub Pages • جميع البيانات تُقرأ مباشرة من
-      <a href="https://github.com/devbousseta/tiktok-live-recorder-actions" target="_blank" rel="noopener">GitHub</a>
-      و
-      <a id="footerDatasetLink" href="https://huggingface.co/datasets/yassineF/tiktok_videos" target="_blank" rel="noopener">Hugging Face</a>
-      بدون أي خادم وسيط.
+      لوحة تحكم ثابتة مستضافة مجاناً على GitHub Pages • البيانات تُقرأ وتُحفظ مباشرةً في
+      <a id="footerDatasetLink" href="https://huggingface.co/datasets/yassineF/tiktok_videos" target="_blank" rel="noopener">Hugging Face Dataset</a>
+      الخاص بك دون أي خادم وسيط.
     </footer>
   </div>
 
@@ -948,21 +571,19 @@
       </div>
 
       <div class="form-group">
-        <label for="cfgHfToken">Hugging Face Token (مطلوب لعرض الفيديوهات والتقدم الحي)</label>
+        <label for="cfgHfToken">Hugging Face Token (مطلوب للإدارة والمراقبة والتحميل)</label>
         <input id="cfgHfToken" type="password" placeholder="hf_..." autocomplete="off" />
         <div class="form-hint">
-          يُفضّل استخدام Read Token من
+          لعرض البيانات يكفي Read Token، ولإضافة/إيقاف/حذف الحسابات من الواجهة يلزم <strong>Write Token</strong> من
           <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">إعدادات Hugging Face</a>.
-          يُحفظ داخل متصفحك فقط ولا يغادره.
+          يُحفظ في متصفحك فقط.
         </div>
       </div>
 
       <div class="form-group">
         <label for="cfgGhToken">GitHub Token (اختياري — لزر "فحص الآن")</label>
         <input id="cfgGhToken" type="password" placeholder="github_pat_... أو ghp_..." autocomplete="off" />
-        <div class="form-hint">
-          مطلوب فقط لتشغيل فحص فوري بضغطة زر (`workflow_dispatch`). يُنصح بـ Fine-grained Token بصلاحية <code>Actions: Read and write</code> لهذا المستودع فقط.
-        </div>
+        <div class="form-hint">مطلوب فقط لتشغيل فحص فوري بضغطة زر (`workflow_dispatch`).</div>
       </div>
 
       <div class="form-group">
@@ -973,11 +594,6 @@
       <div class="form-group">
         <label for="cfgHfFolder">مجلد الفيديوهات (HF_FOLDER)</label>
         <input id="cfgHfFolder" type="text" placeholder="raw_videos" />
-      </div>
-
-      <div class="form-group">
-        <label for="cfgUsername">حساب تيك توك (TIKTOK_USERNAME)</label>
-        <input id="cfgUsername" type="text" placeholder="mohamedbariz1959" />
       </div>
 
       <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap;">
@@ -999,7 +615,7 @@
       </div>
       <video id="previewVideo" controls playsinline></video>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;">
-        <span class="form-hint">إذا لم يعمل البث المباشر للفيديو الخاص، سجّل دخولك إلى huggingface.co في نفس المتصفح أو اضغط زر التحميل.</span>
+        <span class="form-hint">إذا لم يعمل المشغّل للفيديو الخاص، سجّل دخولك إلى huggingface.co أو اضغط زر التحميل.</span>
         <a id="previewDownloadLink" class="btn btn-primary btn-sm" href="#" target="_blank" rel="noopener">تحميل الفيديو كامل</a>
       </div>
     </div>
@@ -1013,41 +629,37 @@
       workflowFile: 'tiktok_recorder.yml',
       hfRepo: 'yassineF/tiktok_videos',
       hfFolder: 'raw_videos',
-      username: 'mohamedbariz1959',
       hfToken: '',
       ghToken: '',
       viewMode: 'grid',
       theme: 'dark'
     };
 
-    const STORAGE_KEY = 'tiktok_recorder_dashboard_v1';
+    const STORAGE_KEY = 'tiktok_recorder_dashboard_v2';
     let config = loadConfig();
+    let trackedAccounts = []; // [{username, enabled}]
     let allVideos = [];
     let selectedPaths = new Set();
     let liveStatus = null;
     let ghRuns = [];
     let lastFetchTime = null;
     let refreshTimer = null;
-    let tickTimer = null;
+    let isSavingConfig = false;
 
     function loadConfig() {
       try {
+        const oldSaved = JSON.parse(localStorage.getItem('tiktok_recorder_dashboard_v1') || '{}');
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        return { ...DEFAULTS, ...saved };
+        return { ...DEFAULTS, ...oldSaved, ...saved };
       } catch {
         return { ...DEFAULTS };
       }
     }
 
-    function saveConfig() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-    }
+    function saveConfig() { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); }
+    function applyTheme() { document.documentElement.setAttribute('data-theme', config.theme || 'dark'); }
 
-    function applyTheme() {
-      document.documentElement.setAttribute('data-theme', config.theme || 'dark');
-    }
-
-    function showToast(msg, ms = 3200) {
+    function showToast(msg, ms = 3400) {
       const wrap = document.getElementById('toastWrap');
       const el = document.createElement('div');
       el.className = 'toast';
@@ -1058,13 +670,14 @@
 
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
     function closePreview() {
       const v = document.getElementById('previewVideo');
-      v.pause();
-      v.removeAttribute('src');
-      v.load();
+      v.pause(); v.removeAttribute('src'); v.load();
       closeModal('previewModal');
+    }
+
+    function sanitizeUsername(raw) {
+      return String(raw || '').trim().replace(/^@/, '').replace(/[^a-zA-Z0-9._]/g, '');
     }
 
     function formatBytes(bytes) {
@@ -1091,8 +704,7 @@
       const diff = Math.floor((Date.now() - d.getTime()) / 1000);
       if (diff < 0) {
         const fwd = Math.abs(diff);
-        if (fwd < 60) return `بعد ${fwd}ث`;
-        return `بعد ${Math.floor(fwd / 60)}د`;
+        return fwd < 60 ? `بعد ${fwd}ث` : `بعد ${Math.floor(fwd / 60)}د`;
       }
       if (diff < 15) return 'الآن';
       if (diff < 60) return `منذ ${diff} ثانية`;
@@ -1104,15 +716,17 @@
     function formatExactDate(date) {
       if (!date || isNaN(date)) return '—';
       return date.toLocaleString('ar-MA', {
-        year: 'numeric', month: 'short', day: 'numeric',
-        hour: '2-digit', minute: '2-digit'
+        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
       });
     }
 
-    function parseTimestampFromName(filename) {
-      const m = filename.match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/);
-      if (!m) return null;
-      return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+    function parseVideoMeta(filename) {
+      const m = filename.match(/^(.+)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/);
+      if (!m) return { username: null, date: null };
+      return {
+        username: m[1],
+        date: new Date(Date.UTC(+m[2], +m[3] - 1, +m[4], +m[5], +m[6], +m[7]))
+      };
     }
 
     function getVideoUrl(pathInRepo, download = true) {
@@ -1120,18 +734,19 @@
       return `https://huggingface.co/datasets/${config.hfRepo}/resolve/main/${encodedPath}${download ? '?download=true' : ''}`;
     }
 
-    function syncStaticLinks() {
-      const handle = config.username.replace(/^@/, '');
-      const ttLink = document.getElementById('tiktokLink');
-      ttLink.textContent = `@${handle}`;
-      ttLink.href = `https://www.tiktok.com/@${handle}/live`;
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (const b of bytes) bin += String.fromCharCode(b);
+      return btoa(bin);
+    }
 
+    function syncStaticLinks() {
       const dsUrl = `https://huggingface.co/datasets/${config.hfRepo}`;
       document.getElementById('datasetLink').href = dsUrl;
       document.getElementById('footerDatasetLink').href = dsUrl;
       document.getElementById('kpiFolderSub').textContent = config.hfFolder;
       document.getElementById('actionsLink').href = `https://github.com/${config.ghRepo}/actions`;
-
       document.getElementById('tokenNotice').classList.toggle('hidden', !!config.hfToken);
     }
 
@@ -1143,6 +758,73 @@
       if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
       const data = await resp.json();
       ghRuns = data.workflow_runs || [];
+    }
+
+    async function fetchHfConfig() {
+      if (!config.hfToken) { trackedAccounts = []; return; }
+      const url = `https://huggingface.co/datasets/${config.hfRepo}/resolve/main/config.json?t=${Date.now()}`;
+      const resp = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${config.hfToken}` },
+        cache: 'no-store'
+      });
+      if (resp.status === 404) {
+        trackedAccounts = [];
+        return;
+      }
+      if (!resp.ok) throw new Error(`HF Config ${resp.status}`);
+      const data = await resp.json();
+      trackedAccounts = Array.isArray(data.accounts) ? data.accounts.map(a =>
+        typeof a === 'string' ? { username: a, enabled: true } : { username: a.username, enabled: a.enabled !== false }
+      ) : [];
+    }
+
+    async function saveHfConfig(nextAccounts, successMsg) {
+      if (!config.hfToken) {
+        showToast('أضف Hugging Face Write Token أولاً من الإعدادات');
+        openModal('settingsModal');
+        return false;
+      }
+      if (isSavingConfig) return false;
+      isSavingConfig = true;
+      try {
+        const bodyObj = {
+          accounts: nextAccounts,
+          updated_at: new Date().toISOString()
+        };
+        const contentB64 = utf8ToBase64(JSON.stringify(bodyObj, null, 2));
+        const ndjson = [
+          JSON.stringify({ key: 'header', value: { summary: `Update tracked accounts (${nextAccounts.length})` } }),
+          JSON.stringify({ key: 'file', value: { content: contentB64, path: 'config.json', encoding: 'base64' } })
+        ].join('\n');
+
+        const resp = await fetch(`https://huggingface.co/api/datasets/${config.hfRepo}/commit/main`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${config.hfToken}`,
+            'Content-Type': 'application/x-ndjson'
+          },
+          body: ndjson
+        });
+
+        if (resp.status === 401 || resp.status === 403) {
+          showToast('صلاحية التوكن غير كافية — يلزم Hugging Face Token بصلاحية Write');
+          return false;
+        }
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        trackedAccounts = nextAccounts;
+        renderAccounts();
+        renderAccountFilterOptions();
+        renderKpis();
+        showToast(successMsg || 'تم حفظ قائمة الحسابات في Hugging Face!');
+        return true;
+      } catch (e) {
+        showToast(`تعذّر حفظ الحسابات: ${e.message}`);
+        return false;
+      } finally {
+        isSavingConfig = false;
+      }
     }
 
     async function fetchHfStatus() {
@@ -1172,16 +854,29 @@
         .filter(item => item.type === 'file' && /\.(mp4|mkv|flv|ts|mov)$/i.test(item.path))
         .map(item => {
           const name = item.path.split('/').pop();
-          const parsed = parseTimestampFromName(name);
-          const sizeBytes = item.size ?? item.lfs?.size ?? 0;
+          const parsed = parseVideoMeta(name);
           return {
             path: item.path,
             name,
-            sizeBytes,
-            date: parsed || new Date(0),
-            hasParsedDate: !!parsed
+            username: parsed.username,
+            sizeBytes: item.size ?? item.lfs?.size ?? 0,
+            date: parsed.date || new Date(0),
+            hasParsedDate: !!parsed.date
           };
         });
+    }
+
+    function getActiveStreams() {
+      const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
+      if (!activeRun || !liveStatus) return [];
+      const accs = liveStatus.accounts;
+      if (accs && typeof accs === 'object' && Object.keys(accs).length > 0) {
+        return Object.values(accs).filter(a => a && (a.state === 'recording' || a.state === 'uploading'));
+      }
+      if (liveStatus.state === 'recording' || liveStatus.state === 'uploading') {
+        return [liveStatus];
+      }
+      return [];
     }
 
     function renderHero() {
@@ -1189,7 +884,7 @@
       const badgeText = document.getElementById('statusBadgeText');
       const heading = document.getElementById('heroHeading');
       const meta = document.getElementById('heroMeta');
-      const progressWrap = document.getElementById('progressWrap');
+      const streamsWrap = document.getElementById('activeStreamsWrap');
       const timerLabel = document.getElementById('timerLabel');
       const timerValue = document.getElementById('timerValue');
       const timerSub = document.getElementById('timerSub');
@@ -1197,12 +892,19 @@
       hero.className = 'hero';
 
       const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
-      let st = liveStatus?.state || (activeRun ? 'monitoring' : 'idle');
+      const activeStreams = getActiveStreams();
+      const enabledCount = trackedAccounts.filter(a => a.enabled).length;
 
-      // Guard against stale "recording" status if no GitHub run is actually running
-      if ((st === 'recording' || st === 'uploading') && ghRuns.length > 0 && !activeRun) {
-        st = 'idle';
-      }
+      document.getElementById('headerSummary').textContent = config.hfToken
+        ? `${enabledCount} حساب مفعّل للمراقبة من أصل ${trackedAccounts.length}`
+        : 'مراقبة متعددة الحسابات وتسجيل تلقائي بأعلى جودة';
+
+      let st = 'idle';
+      if (activeStreams.some(s => s.state === 'recording')) st = 'recording';
+      else if (activeStreams.some(s => s.state === 'uploading')) st = 'uploading';
+      else if (liveStatus?.state === 'rate_limited') st = 'rate_limited';
+      else if (liveStatus?.state === 'error') st = 'error';
+      else if (activeRun || liveStatus?.state === 'monitoring') st = 'monitoring';
 
       hero.classList.add(`state-${st}`);
 
@@ -1210,121 +912,240 @@
       if (liveStatus?.last_check_at) {
         metaParts.push(`<span>آخر فحص: <strong>${formatRelative(liveStatus.last_check_at)}</strong></span>`);
       }
-      if (liveStatus?.status_detail) {
-        metaParts.push(`<span>الحالة الفنية: <code class="ltr">${escapeHtml(liveStatus.status_detail)}</code></span>`);
-      }
       if (activeRun) {
         metaParts.push(`<a href="${activeRun.html_url}" target="_blank" rel="noopener" style="color:var(--info);font-weight:600;text-decoration:none;">تشغيلة #${activeRun.run_number} نشطة ↗</a>`);
       } else if (liveStatus?.run_url) {
         metaParts.push(`<a href="${liveStatus.run_url}" target="_blank" rel="noopener" style="color:var(--text-muted);text-decoration:none;">آخر تشغيلة #${liveStatus.run_number || ''} ↗</a>`);
       }
-      metaParts.push(`<span>آخر تحديث للوحة: <strong id="lastUiRefresh">${lastFetchTime ? lastFetchTime.toLocaleTimeString('ar-MA') : '—'}</strong></span>`);
+      metaParts.push(`<span>آخر تحديث للوحة: <strong>${lastFetchTime ? lastFetchTime.toLocaleTimeString('ar-MA') : '—'}</strong></span>`);
       meta.innerHTML = metaParts.join('');
 
-      if (st === 'recording') {
-        badgeText.textContent = 'جاري التسجيل الآن مباشرة';
-        heading.textContent = `يتم تسجيل بث @${config.username} بأعلى جودة بدون إعادة ترميز`;
-        progressWrap.classList.remove('hidden');
-
-        const startIso = liveStatus?.recording_started_at;
+      if (activeStreams.length > 0) {
+        const recCount = activeStreams.filter(s => s.state === 'recording').length;
+        const primary = activeStreams[0];
+        const startIso = primary.recording_started_at;
         const elapsed = startIso
           ? Math.max(0, Math.floor((Date.now() - new Date(startIso).getTime()) / 1000))
-          : (liveStatus?.elapsed_seconds || 0);
+          : (primary.elapsed_seconds || 0);
+
+        if (recCount > 0) {
+          badgeText.textContent = recCount > 1 ? `جاري تسجيل ${recCount} بثوث بالتوازي` : 'جاري التسجيل الآن مباشرة';
+          heading.textContent = recCount > 1
+            ? `يتم الآن تسجيل ${recCount} حسابات في نفس الوقت بدون إعادة ترميز`
+            : `يتم تسجيل بث @${primary.username || ''} بأعلى جودة متاحة`;
+          timerLabel.textContent = recCount > 1 ? 'أطول تسجيل نشط' : 'مدة التسجيل الحالية';
+          timerValue.textContent = formatDuration(elapsed);
+          timerSub.textContent = formatBytes(primary.file_size_bytes || 0);
+        } else {
+          badgeText.textContent = 'اكتمل التسجيل — جاري الرفع';
+          heading.textContent = 'يتم رفع الفيديو الآن إلى Hugging Face Dataset';
+          timerLabel.textContent = 'المدة المسجلة';
+          timerValue.textContent = formatDuration(primary.elapsed_seconds || 0);
+          timerSub.textContent = formatBytes(primary.file_size_bytes || 0);
+        }
+
         const maxSec = (liveStatus?.max_job_minutes || 350) * 60;
-        const pct = Math.min(100, (elapsed / maxSec) * 100);
-
-        timerLabel.textContent = 'مدة التسجيل الحالية';
-        timerValue.textContent = formatDuration(elapsed);
-        timerSub.textContent = `${pct.toFixed(1)}% من حد الجلسة`;
-
-        document.getElementById('progressFile').textContent = liveStatus?.current_file || 'جاري إنشاء الملف...';
-        document.getElementById('progressMeta').textContent = `تحديث الحجم كل ~45 ثانية`;
-        document.getElementById('progressFill').style.width = `${pct}%`;
-        document.getElementById('statFileSize').textContent = formatBytes(liveStatus?.file_size_bytes || 0);
-        document.getElementById('statBitrate').textContent = liveStatus?.bitrate_mb_per_min
-          ? `${liveStatus.bitrate_mb_per_min} MB/min` : 'جاري الحساب...';
-        document.getElementById('statStartedAt').textContent = startIso
-          ? new Date(startIso).toLocaleTimeString('ar-MA') : '—';
-        document.getElementById('statMaxLimit').textContent = formatDuration(maxSec);
-      } else if (st === 'uploading') {
-        badgeText.textContent = 'اكتمل التسجيل — جاري الرفع';
-        heading.textContent = 'يتم رفع الفيديو الآن إلى Hugging Face Dataset';
-        progressWrap.classList.remove('hidden');
-        timerLabel.textContent = 'المدة المسجلة';
-        timerValue.textContent = formatDuration(liveStatus?.elapsed_seconds || 0);
-        timerSub.textContent = formatBytes(liveStatus?.file_size_bytes || 0);
-        document.getElementById('progressFile').textContent = liveStatus?.current_file || '—';
-        document.getElementById('progressMeta').textContent = 'سيُحذف الملف المؤقت تلقائياً فور انتهاء الرفع';
-        document.getElementById('statFileSize').textContent = formatBytes(liveStatus?.file_size_bytes || 0);
-        document.getElementById('statBitrate').textContent = 'جاري الرفع...';
-        document.getElementById('statStartedAt').textContent = '—';
+        streamsWrap.classList.remove('hidden');
+        streamsWrap.innerHTML = activeStreams.map(s => {
+          const isRec = s.state === 'recording';
+          const sElapsed = s.recording_started_at
+            ? Math.max(0, Math.floor((Date.now() - new Date(s.recording_started_at).getTime()) / 1000))
+            : (s.elapsed_seconds || 0);
+          const pct = Math.min(100, (sElapsed / maxSec) * 100);
+          return `
+            <div class="active-stream-card">
+              <div class="active-stream-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="pill ${isRec ? 'pill-failed' : 'pill-running'}">${isRec ? '● تسجيل حي' : '↑ جاري الرفع'}</span>
+                  <strong class="ltr">@${escapeHtml(s.username || '—')}</strong>
+                  <span style="font-size:0.78rem;color:var(--text-dim);" class="ltr">${escapeHtml(s.current_file || '')}</span>
+                </div>
+                <strong class="ltr" style="font-variant-numeric:tabular-nums;">${formatDuration(sElapsed)}</strong>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill ${isRec ? '' : 'uploading'}" style="width:${pct}%"></div>
+              </div>
+              <div class="stream-stats">
+                <span>الحجم: <strong>${formatBytes(s.file_size_bytes || 0)}</strong></span>
+                <span>المعدل: <strong>${s.bitrate_mb_per_min ? `${s.bitrate_mb_per_min} MB/min` : 'جاري الحساب...'}</strong></span>
+                <span>النسبة من حد الجلسة: <strong>${pct.toFixed(1)}%</strong></span>
+              </div>
+            </div>`;
+        }).join('');
       } else if (st === 'monitoring') {
+        streamsWrap.classList.add('hidden');
         badgeText.textContent = 'المراقبة التلقائية نشطة';
-        heading.textContent = `يتم فحص حساب @${config.username} كل ~2 دقيقة`;
-        progressWrap.classList.add('hidden');
+        heading.textContent = enabledCount > 0
+          ? `تتم مراقبة ${enabledCount} حساب(ات) كل ~2 دقيقة`
+          : 'المراقبة تعمل الآن — أضف أو فعّل حساباً';
         timerLabel.textContent = liveStatus?.next_check_at ? 'الفحص القادم' : 'حالة المراقب';
         if (liveStatus?.next_check_at) {
           const left = Math.max(0, Math.floor((new Date(liveStatus.next_check_at).getTime() - Date.now()) / 1000));
           timerValue.textContent = formatDuration(left);
-          timerSub.textContent = `فحص #${liveStatus.check_count || 1} في هذه التشغيلة`;
+          timerSub.textContent = `الجولة #${liveStatus.check_count || 1}`;
         } else {
           timerValue.textContent = 'نشط';
           timerSub.textContent = activeRun ? `Run #${activeRun.run_number}` : 'جاري التحقق';
         }
       } else if (st === 'rate_limited' || st === 'error') {
+        streamsWrap.classList.add('hidden');
         badgeText.textContent = st === 'rate_limited' ? 'تراجع مؤقت لتجنب الحظر' : 'تنبيه خطأ';
         heading.textContent = st === 'rate_limited'
-          ? 'طلب TikTok تحققاً أو تقييداً مؤقتاً — سيعاود النظام لاحقاً تلقائياً'
+          ? 'طلب TikTok تحققاً أو تقييداً مؤقتاً — سيعاود النظام تلقائياً'
           : (liveStatus?.last_error || 'حدث خطأ في آخر تشغيلة');
-        progressWrap.classList.add('hidden');
         timerLabel.textContent = 'الحالة';
         timerValue.textContent = 'توقف مؤقت';
         timerSub.textContent = liveStatus?.status_detail || '';
       } else {
+        streamsWrap.classList.add('hidden');
         badgeText.textContent = 'في انتظار بدء بث مباشر';
-        heading.textContent = `لا يوجد بث مباشر حالياً على @${config.username}`;
-        progressWrap.classList.add('hidden');
+        heading.textContent = enabledCount > 0
+          ? `لا يوجد بث مباشر الآن على الحسابات المفعّلة (${enabledCount})`
+          : 'لا توجد حسابات مفعّلة للمراقبة حالياً';
         timerLabel.textContent = 'مدة التسجيل الحالية';
         timerValue.textContent = '00:00:00';
-        timerSub.textContent = 'سيبدأ التسجيل تلقائياً فور فتح البث';
+        timerSub.textContent = 'سيبدأ التسجيل تلقائياً فور فتح أي بث';
       }
     }
 
     function renderKpis() {
+      const enabledCount = trackedAccounts.filter(a => a.enabled).length;
+      document.getElementById('kpiAccounts').textContent = config.hfToken ? `${enabledCount} / ${trackedAccounts.length}` : '—';
+      document.getElementById('kpiAccountsSub').textContent = enabledCount === 1 ? 'حساب واحد مفعّل' : 'حسابات مفعّلة بالتوازي';
+
       const totalBytes = allVideos.reduce((sum, v) => sum + v.sizeBytes, 0);
       document.getElementById('kpiCount').textContent = config.hfToken ? allVideos.length : '—';
       document.getElementById('kpiSize').textContent = config.hfToken ? formatBytes(totalBytes) : '—';
 
       if (ghRuns.length > 0) {
         const last = ghRuns[0];
-        const map = {
-          completed: last.conclusion === 'success' ? 'نجحت' : (last.conclusion || 'مكتملة'),
-          in_progress: 'قيد التشغيل',
-          queued: 'في الانتظار'
-        };
+        const map = { completed: last.conclusion === 'success' ? 'نجحت' : (last.conclusion || 'مكتملة'), in_progress: 'قيد التشغيل', queued: 'في الانتظار' };
         document.getElementById('kpiLastRun').textContent = map[last.status] || last.status;
         document.getElementById('kpiLastRunSub').textContent = `Run #${last.run_number} • ${formatRelative(last.updated_at || last.created_at)}`;
       }
+    }
 
-      if (liveStatus?.last_upload_at) {
-        document.getElementById('kpiLastUpload').textContent = formatRelative(liveStatus.last_upload_at);
-        document.getElementById('kpiLastUploadSub').textContent = liveStatus.last_recording_size_mb
-          ? `${liveStatus.last_recording_size_mb} MB`
-          : (liveStatus.last_uploaded_file?.split('/').pop() || 'Hugging Face');
-      } else if (allVideos.length > 0) {
-        const newest = [...allVideos].sort((a, b) => b.date - a.date)[0];
-        document.getElementById('kpiLastUpload').textContent = newest.hasParsedDate ? formatRelative(newest.date.toISOString()) : newest.name;
-        document.getElementById('kpiLastUploadSub').textContent = formatBytes(newest.sizeBytes);
-      } else {
-        document.getElementById('kpiLastUpload').textContent = config.hfToken ? 'لا يوجد بعد' : '—';
-        document.getElementById('kpiLastUploadSub').textContent = 'Hugging Face Dataset';
+    function renderAccounts() {
+      const container = document.getElementById('accountsContainer');
+      document.getElementById('accountsCountPill').textContent = trackedAccounts.length;
+
+      if (!config.hfToken) {
+        container.innerHTML = `<div class="empty-state"><p>أدخل Hugging Face Token من الإعدادات لإدارة الحسابات المراقَبة.</p></div>`;
+        return;
       }
+
+      if (trackedAccounts.length === 0) {
+        container.innerHTML = `<div class="empty-state"><p>لا توجد حسابات مضافة بعد.</p><small>أضف أول حساب من الحقل أعلاه ليبدأ النظام بمراقبته تلقائياً.</small></div>`;
+        return;
+      }
+
+      const accStatuses = liveStatus?.accounts || {};
+      const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
+
+      container.innerHTML = `<div class="accounts-grid">${trackedAccounts.map(acc => {
+        const u = acc.username;
+        const stObj = accStatuses[u] || {};
+        let state = acc.enabled ? (stObj.state || 'idle') : 'paused';
+        if ((state === 'recording' || state === 'uploading') && !activeRun) state = 'idle';
+
+        let pillHtml = `<span class="pill pill-muted">في الانتظار</span>`;
+        if (!acc.enabled) pillHtml = `<span class="pill pill-muted">⏸ متوقف</span>`;
+        else if (state === 'recording') pillHtml = `<span class="pill pill-failed">● تسجيل حي</span>`;
+        else if (state === 'uploading') pillHtml = `<span class="pill pill-running">↑ جاري الرفع</span>`;
+        else if (state === 'monitoring') pillHtml = `<span class="pill pill-success">● يراقب</span>`;
+        else if (state === 'rate_limited') pillHtml = `<span class="pill pill-queued">⚠ تراجع مؤقت</span>`;
+
+        const videoCount = allVideos.filter(v => (v.username || '').toLowerCase() === u.toLowerCase()).length;
+        const lastCheck = stObj.last_check_at ? formatRelative(stObj.last_check_at) : 'لم يُفحص بعد';
+
+        return `
+          <div class="account-card ${state === 'recording' ? 'is-recording' : ''} ${!acc.enabled ? 'is-paused' : ''}">
+            <div class="account-top">
+              <a class="account-handle" href="https://www.tiktok.com/@${escapeAttr(u)}/live" target="_blank" rel="noopener">
+                @${escapeHtml(u)} ↗
+              </a>
+              ${pillHtml}
+            </div>
+            <div class="account-meta">
+              <span>الفيديوهات: <strong>${videoCount}</strong></span>
+              <span>آخر فحص: <strong>${lastCheck}</strong></span>
+              ${stObj.status_detail && acc.enabled ? `<span class="ltr">${escapeHtml(stObj.status_detail)}</span>` : ''}
+            </div>
+            <div class="account-actions">
+              <label class="switch" title="تفعيل أو إيقاف مراقبة هذا الحساب">
+                <input type="checkbox" ${acc.enabled ? 'checked' : ''} onchange="toggleAccount('${escapeAttr(u)}', this.checked)" />
+                <span class="slider"></span>
+                <span>${acc.enabled ? 'مفعّل' : 'متوقف'}</span>
+              </label>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-sm" onclick="filterVideosByAccount('${escapeAttr(u)}')">الفيديوهات</button>
+                <button class="btn btn-danger btn-sm" onclick="removeAccount('${escapeAttr(u)}')" title="حذف الحساب">حذف</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('')}</div>`;
+    }
+
+    function renderAccountFilterOptions() {
+      const sel = document.getElementById('accountFilterSelect');
+      const currentVal = sel.value;
+      const names = new Set();
+      trackedAccounts.forEach(a => names.add(a.username));
+      allVideos.forEach(v => { if (v.username) names.add(v.username); });
+
+      const opts = ['<option value="all">كل الحسابات</option>'];
+      [...names].sort().forEach(name => {
+        opts.push(`<option value="${escapeAttr(name)}">@${escapeHtml(name)}</option>`);
+      });
+      sel.innerHTML = opts.join('');
+      if ([...names].includes(currentVal) || currentVal === 'all') sel.value = currentVal;
+    }
+
+    function filterVideosByAccount(username) {
+      const sel = document.getElementById('accountFilterSelect');
+      sel.value = username;
+      renderVideos();
+      document.getElementById('videosContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function addAccount() {
+      const input = document.getElementById('newAccountInput');
+      const uname = sanitizeUsername(input.value);
+      if (!uname || uname.length < 2) {
+        showToast('أدخل اسم حساب تيك توك صحيح');
+        return;
+      }
+      if (trackedAccounts.some(a => a.username.toLowerCase() === uname.toLowerCase())) {
+        showToast(`الحساب @${uname} مضاف مسبقاً`);
+        return;
+      }
+      const next = [...trackedAccounts, { username: uname, enabled: true }];
+      const ok = await saveHfConfig(next, `تمت إضافة @${uname} للمراقبة والتسجيل!`);
+      if (ok) input.value = '';
+    }
+
+    async function toggleAccount(username, enabled) {
+      const next = trackedAccounts.map(a =>
+        a.username.toLowerCase() === username.toLowerCase() ? { ...a, enabled } : a
+      );
+      await saveHfConfig(next, enabled ? `تم تفعيل مراقبة @${username}` : `تم إيقاف مراقبة @${username}`);
+    }
+
+    async function removeAccount(username) {
+      if (!confirm(`هل تريد حذف @${username} من قائمة المراقبة؟ (الفيديوهات المسجلة سابقاً لن تُحذف)`)) return;
+      const next = trackedAccounts.filter(a => a.username.toLowerCase() !== username.toLowerCase());
+      await saveHfConfig(next, `تم حذف @${username} من القائمة`);
     }
 
     function getFilteredVideos() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const accFilter = document.getElementById('accountFilterSelect').value;
       const sort = document.getElementById('sortSelect').value;
-      const list = allVideos.filter(v => !q || v.name.toLowerCase().includes(q));
+      const list = allVideos.filter(v => {
+        if (q && !v.name.toLowerCase().includes(q)) return false;
+        if (accFilter !== 'all' && (v.username || '').toLowerCase() !== accFilter.toLowerCase()) return false;
+        return true;
+      });
       list.sort((a, b) => {
         if (sort === 'oldest') return a.date - b.date;
         if (sort === 'largest') return b.sizeBytes - a.sizeBytes;
@@ -1351,22 +1172,12 @@
       updateSelectionUi();
 
       if (!config.hfToken) {
-        container.innerHTML = `
-          <div class="empty-state">
-            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <p>أدخل Hugging Face Token من الإعدادات لعرض وتحميل الفيديوهات المسجلة</p>
-            <small>مستودع الفيديوهات خاص (Private) لحماية خصوصيتك.</small>
-          </div>`;
+        container.innerHTML = `<div class="empty-state"><p>أدخل Hugging Face Token من الإعدادات لعرض وتحميل الفيديوهات المسجلة</p><small>مستودع الفيديوهات خاص (Private).</small></div>`;
         return;
       }
 
       if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="empty-state">
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-            <p>${allVideos.length === 0 ? 'لم يتم تسجيل أي بث بعد' : 'لا توجد نتائج مطابقة للبحث'}</p>
-            <small>${allVideos.length === 0 ? 'بمجرد بدء البث المباشر وانتهائه سيظهر الملف هنا جاهزاً للتحميل الكامل.' : 'جرّب مسح نص البحث.'}</small>
-          </div>`;
+        container.innerHTML = `<div class="empty-state"><p>${allVideos.length === 0 ? 'لم يتم تسجيل أي بث بعد' : 'لا توجد نتائج مطابقة للبحث/الفلتر'}</p><small>ستظهر الملفات هنا تلقائياً فور انتهاء التسجيل والرفع.</small></div>`;
         return;
       }
 
@@ -1374,15 +1185,7 @@
         container.innerHTML = `
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th></th>
-                  <th>اسم الملف</th>
-                  <th>التاريخ</th>
-                  <th>الحجم</th>
-                  <th>إجراءات</th>
-                </tr>
-              </thead>
+              <thead><tr><th></th><th>الحساب</th><th>اسم الملف</th><th>التاريخ</th><th>الحجم</th><th>إجراءات</th></tr></thead>
               <tbody>
                 ${filtered.map(v => {
                   const dlUrl = getVideoUrl(v.path, true);
@@ -1390,13 +1193,14 @@
                   return `
                     <tr>
                       <td><input type="checkbox" ${checked} onchange="toggleSelect('${escapeAttr(v.path)}')" /></td>
+                      <td>${v.username ? `<span class="tag tag-user">@${escapeHtml(v.username)}</span>` : '—'}</td>
                       <td><span class="ltr" style="font-weight:600;">${escapeHtml(v.name)}</span></td>
                       <td>${v.hasParsedDate ? formatExactDate(v.date) : '—'}</td>
                       <td><span class="tag">${formatBytes(v.sizeBytes)}</span></td>
                       <td style="display:flex;gap:6px;">
                         <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">تحميل</a>
                         <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')">معاينة</button>
-                        <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ رابط التحميل')">نسخ</button>
+                        <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ الرابط')">نسخ</button>
                       </td>
                     </tr>`;
                 }).join('')}
@@ -1404,36 +1208,33 @@
             </table>
           </div>`;
       } else {
-        container.innerHTML = `
-          <div class="videos-grid">
-            ${filtered.map(v => {
-              const dlUrl = getVideoUrl(v.path, true);
-              const sel = selectedPaths.has(v.path);
-              return `
-                <div class="video-card ${sel ? 'selected' : ''}">
-                  <div class="video-card-top">
-                    <input type="checkbox" ${sel ? 'checked' : ''} onchange="toggleSelect('${escapeAttr(v.path)}')" style="margin-top:4px;" />
-                    <div class="video-thumb">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"/></svg>
-                    </div>
-                    <div class="video-meta">
-                      <div class="video-name" title="${escapeAttr(v.name)}">${escapeHtml(v.name)}</div>
-                      <div class="video-date">${v.hasParsedDate ? formatExactDate(v.date) : 'تاريخ غير معروف'}</div>
-                    </div>
-                  </div>
-                  <div class="video-tags">
-                    <span class="tag">${formatBytes(v.sizeBytes)}</span>
-                    <span class="tag">${v.name.split('.').pop().toUpperCase()}</span>
-                    ${v.hasParsedDate ? `<span class="tag">${formatRelative(v.date.toISOString())}</span>` : ''}
-                  </div>
-                  <div class="video-actions">
-                    <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">⬇ تحميل كامل</a>
-                    <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')" title="معاينة سريعة">▶</button>
-                    <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ رابط التحميل')" title="نسخ الرابط">نسخ</button>
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>`;
+        container.innerHTML = `<div class="videos-grid">${filtered.map(v => {
+          const dlUrl = getVideoUrl(v.path, true);
+          const sel = selectedPaths.has(v.path);
+          return `
+            <div class="video-card ${sel ? 'selected' : ''}">
+              <div class="video-card-top">
+                <input type="checkbox" ${sel ? 'checked' : ''} onchange="toggleSelect('${escapeAttr(v.path)}')" style="margin-top:4px;" />
+                <div class="video-thumb">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"/></svg>
+                </div>
+                <div class="video-meta">
+                  <div class="video-name" title="${escapeAttr(v.name)}">${escapeHtml(v.name)}</div>
+                  <div class="video-date">${v.hasParsedDate ? formatExactDate(v.date) : 'تاريخ غير معروف'}</div>
+                </div>
+              </div>
+              <div class="video-tags">
+                ${v.username ? `<span class="tag tag-user">@${escapeHtml(v.username)}</span>` : ''}
+                <span class="tag">${formatBytes(v.sizeBytes)}</span>
+                <span class="tag">${v.name.split('.').pop().toUpperCase()}</span>
+              </div>
+              <div class="video-actions">
+                <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">⬇ تحميل كامل</a>
+                <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')" title="معاينة">▶</button>
+                <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ الرابط')" title="نسخ">نسخ</button>
+              </div>
+            </div>`;
+        }).join('')}</div>`;
       }
     }
 
@@ -1449,7 +1250,6 @@
         if (r.status === 'in_progress') { pillClass = 'pill-running'; pillText = 'قيد التشغيل'; }
         else if (r.status === 'queued') { pillClass = 'pill-queued'; pillText = 'في الانتظار'; }
         else if (r.conclusion && r.conclusion !== 'success') { pillClass = 'pill-failed'; pillText = r.conclusion; }
-
         const durSec = r.run_started_at
           ? Math.max(0, Math.floor(((r.status === 'completed' ? new Date(r.updated_at) : Date.now()) - new Date(r.run_started_at)) / 1000))
           : 0;
@@ -1470,12 +1270,8 @@
       }).join('');
     }
 
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-    function escapeAttr(s) {
-      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-    }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function escapeAttr(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
 
     function toggleSelect(path) {
       if (selectedPaths.has(path)) selectedPaths.delete(path);
@@ -1484,21 +1280,15 @@
     }
 
     function openPreview(path, name) {
-      const url = getVideoUrl(path, false);
       document.getElementById('previewTitle').textContent = name;
       document.getElementById('previewDownloadLink').href = getVideoUrl(path, true);
-      const v = document.getElementById('previewVideo');
-      v.src = url;
+      document.getElementById('previewVideo').src = getVideoUrl(path, false);
       openModal('previewModal');
     }
 
     async function copyText(text, okMsg = 'تم النسخ!') {
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast(okMsg);
-      } catch {
-        showToast('تعذّر النسخ التلقائي');
-      }
+      try { await navigator.clipboard.writeText(text); showToast(okMsg); }
+      catch { showToast('تعذّر النسخ التلقائي'); }
     }
 
     async function refreshAll(manual = false) {
@@ -1507,18 +1297,17 @@
       try {
         const results = await Promise.allSettled([
           fetchGitHubRuns(),
+          fetchHfConfig(),
           fetchHfStatus(),
           fetchHfVideos()
         ]);
         const errors = results.filter(r => r.status === 'rejected').map(r => r.reason?.message);
-        if (manual && errors.length > 0) {
-          showToast(`تعذّر جلب بعض البيانات: ${errors[0]}`);
-        } else {
-          lastFetchTime = new Date();
-          if (manual) showToast('تم تحديث الحالة والملفات');
-        }
+        if (manual && errors.length > 0) showToast(`تعذّر جلب بعض البيانات: ${errors[0]}`);
+        else { lastFetchTime = new Date(); if (manual) showToast('تم تحديث الحالة والحسابات والملفات'); }
         renderHero();
         renderKpis();
+        renderAccounts();
+        renderAccountFilterOptions();
         renderVideos();
         renderRuns();
       } finally {
@@ -1548,12 +1337,12 @@
           }
         );
         if (resp.status === 204) {
-          showToast('تم إرسال أمر الفحص الفوري إلى GitHub Actions!');
+          showToast('تم إرسال أمر الفحص الفوري لجميع الحسابات المفعّلة!');
           setTimeout(() => refreshAll(false), 3500);
         } else {
-          showToast(`فشل التشغيل (HTTP ${resp.status}) — تأكد من صلاحية التوكن`);
+          showToast(`فشل التشغيل (HTTP ${resp.status})`);
         }
-      } catch (e) {
+      } catch {
         showToast('خطأ أثناء الاتصال بـ GitHub');
       } finally {
         btn.disabled = false;
@@ -1563,19 +1352,18 @@
     function scheduleAutoRefresh() {
       if (refreshTimer) clearInterval(refreshTimer);
       const ms = parseInt(document.getElementById('refreshIntervalSelect').value, 10);
-      if (ms > 0) {
-        refreshTimer = setInterval(() => refreshAll(false), ms);
-      }
+      if (ms > 0) refreshTimer = setInterval(() => refreshAll(false), ms);
     }
 
-    // Wire events
+    // Events
     document.getElementById('refreshBtn').addEventListener('click', () => refreshAll(true));
     document.getElementById('refreshIntervalSelect').addEventListener('change', scheduleAutoRefresh);
     document.getElementById('triggerBtn').addEventListener('click', triggerWorkflowNow);
+    document.getElementById('addAccountBtn').addEventListener('click', addAccount);
+    document.getElementById('newAccountInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') addAccount(); });
     document.getElementById('themeBtn').addEventListener('click', () => {
       config.theme = config.theme === 'dark' ? 'light' : 'dark';
-      saveConfig();
-      applyTheme();
+      saveConfig(); applyTheme();
     });
 
     function openSettings() {
@@ -1583,10 +1371,8 @@
       document.getElementById('cfgGhToken').value = config.ghToken || '';
       document.getElementById('cfgHfRepo').value = config.hfRepo;
       document.getElementById('cfgHfFolder').value = config.hfFolder;
-      document.getElementById('cfgUsername').value = config.username;
       openModal('settingsModal');
     }
-
     document.getElementById('settingsBtn').addEventListener('click', openSettings);
     document.getElementById('openSettingsFromBanner').addEventListener('click', openSettings);
 
@@ -1595,33 +1381,25 @@
       config.ghToken = document.getElementById('cfgGhToken').value.trim();
       config.hfRepo = document.getElementById('cfgHfRepo').value.trim() || DEFAULTS.hfRepo;
       config.hfFolder = document.getElementById('cfgHfFolder').value.trim().replace(/^\/+|\/+$/g, '') || DEFAULTS.hfFolder;
-      config.username = document.getElementById('cfgUsername').value.trim().replace(/^@/, '') || DEFAULTS.username;
-      saveConfig();
-      syncStaticLinks();
-      closeModal('settingsModal');
-      showToast('تم حفظ الإعدادات');
-      refreshAll(true);
+      saveConfig(); syncStaticLinks(); closeModal('settingsModal');
+      showToast('تم حفظ الإعدادات'); refreshAll(true);
     });
 
     document.getElementById('clearTokensBtn').addEventListener('click', () => {
-      config.hfToken = '';
-      config.ghToken = '';
-      saveConfig();
+      config.hfToken = ''; config.ghToken = ''; saveConfig();
       document.getElementById('cfgHfToken').value = '';
       document.getElementById('cfgGhToken').value = '';
-      syncStaticLinks();
-      showToast('تم مسح التوكنات من المتصفح');
-      refreshAll(false);
+      syncStaticLinks(); showToast('تم مسح التوكنات من المتصفح'); refreshAll(false);
     });
 
     document.getElementById('searchInput').addEventListener('input', renderVideos);
+    document.getElementById('accountFilterSelect').addEventListener('change', renderVideos);
     document.getElementById('sortSelect').addEventListener('change', renderVideos);
 
     document.getElementById('viewToggleBtn').addEventListener('click', () => {
       config.viewMode = config.viewMode === 'grid' ? 'table' : 'grid';
       saveConfig();
-      document.getElementById('viewToggleBtn').textContent =
-        config.viewMode === 'grid' ? 'عرض: بطاقات' : 'عرض: جدول';
+      document.getElementById('viewToggleBtn').textContent = config.viewMode === 'grid' ? 'عرض: بطاقات' : 'عرض: جدول';
       renderVideos();
     });
 
@@ -1638,22 +1416,16 @@
       items.forEach((p, idx) => {
         setTimeout(() => {
           const a = document.createElement('a');
-          a.href = getVideoUrl(p, true);
-          a.target = '_blank';
-          a.rel = 'noopener';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
+          a.href = getVideoUrl(p, true); a.target = '_blank'; a.rel = 'noopener';
+          document.body.appendChild(a); a.click(); a.remove();
         }, idx * 800);
       });
     });
 
     document.getElementById('copyAllLinksBtn').addEventListener('click', () => {
-      const links = allVideos.map(v => getVideoUrl(v.path, true)).join('\n');
-      copyText(links, `تم نسخ ${allVideos.length} رابط`);
+      copyText(allVideos.map(v => getVideoUrl(v.path, true)).join('\n'), `تم نسخ ${allVideos.length} رابط`);
     });
 
-    // Keyboard shortcut R to refresh
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeModal('settingsModal'); closePreview(); }
       if ((e.key === 'r' || e.key === 'R') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
@@ -1661,24 +1433,18 @@
       }
     });
 
-    // Close modals clicking backdrop
     document.querySelectorAll('.modal-backdrop').forEach(b => {
       b.addEventListener('click', (e) => {
-        if (e.target === b) {
-          if (b.id === 'previewModal') closePreview();
-          else closeModal(b.id);
-        }
+        if (e.target === b) { if (b.id === 'previewModal') closePreview(); else closeModal(b.id); }
       });
     });
 
-    // Init
     applyTheme();
     syncStaticLinks();
-    document.getElementById('viewToggleBtn').textContent =
-      config.viewMode === 'grid' ? 'عرض: بطاقات' : 'عرض: جدول';
+    document.getElementById('viewToggleBtn').textContent = config.viewMode === 'grid' ? 'عرض: بطاقات' : 'عرض: جدول';
     refreshAll(false);
     scheduleAutoRefresh();
-    tickTimer = setInterval(renderHero, 1000);
+    setInterval(renderHero, 1000);
   </script>
 </body>
 </html>

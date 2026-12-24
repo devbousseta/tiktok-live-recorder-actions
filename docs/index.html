@@ -391,9 +391,13 @@
           تحديث
         </button>
 
-        <button id="triggerBtn" class="btn btn-primary" title="بدء فحص فوري على GitHub Actions">
+        <button id="triggerBtn" class="btn btn-primary" title="تحقق من البث وابدأ التسجيل فوراً بدون انتظار دقيقتين">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-          فحص الآن
+          تحقق وابدأ الآن
+        </button>
+
+        <button id="stopAllBtn" class="btn btn-danger hidden" title="إيقاف جميع التسجيلات النشطة مع حفظ ورفع ما سُجّل">
+          ⏹ إيقاف وحفظ الكل
         </button>
 
         <button id="themeBtn" class="btn btn-icon" title="تبديل المظهر">
@@ -638,6 +642,7 @@
     const STORAGE_KEY = 'tiktok_recorder_dashboard_v2';
     let config = loadConfig();
     let trackedAccounts = []; // [{username, enabled}]
+    let hfConfigMeta = {}; // preserves stop_requests, stop_all_at, force_check_at
     let allVideos = [];
     let selectedPaths = new Set();
     let liveStatus = null;
@@ -769,16 +774,22 @@
       });
       if (resp.status === 404) {
         trackedAccounts = [];
+        hfConfigMeta = {};
         return;
       }
       if (!resp.ok) throw new Error(`HF Config ${resp.status}`);
       const data = await resp.json();
+      hfConfigMeta = {
+        stop_requests: data.stop_requests || {},
+        stop_all_at: data.stop_all_at || null,
+        force_check_at: data.force_check_at || null
+      };
       trackedAccounts = Array.isArray(data.accounts) ? data.accounts.map(a =>
         typeof a === 'string' ? { username: a, enabled: true } : { username: a.username, enabled: a.enabled !== false }
       ) : [];
     }
 
-    async function saveHfConfig(nextAccounts, successMsg) {
+    async function saveHfConfig(nextAccounts, successMsg, extraFields = {}) {
       if (!config.hfToken) {
         showToast('أضف Hugging Face Write Token أولاً من الإعدادات');
         openModal('settingsModal');
@@ -787,13 +798,15 @@
       if (isSavingConfig) return false;
       isSavingConfig = true;
       try {
+        const mergedMeta = { ...hfConfigMeta, ...extraFields };
         const bodyObj = {
           accounts: nextAccounts,
+          ...mergedMeta,
           updated_at: new Date().toISOString()
         };
         const contentB64 = utf8ToBase64(JSON.stringify(bodyObj, null, 2));
         const ndjson = [
-          JSON.stringify({ key: 'header', value: { summary: `Update tracked accounts (${nextAccounts.length})` } }),
+          JSON.stringify({ key: 'header', value: { summary: `Update control config (${nextAccounts.length} accounts)` } }),
           JSON.stringify({ key: 'file', value: { content: contentB64, path: 'config.json', encoding: 'base64' } })
         ].join('\n');
 
@@ -814,13 +827,14 @@
           throw new Error(`HTTP ${resp.status}`);
         }
         trackedAccounts = nextAccounts;
+        hfConfigMeta = mergedMeta;
         renderAccounts();
         renderAccountFilterOptions();
         renderKpis();
-        showToast(successMsg || 'تم حفظ قائمة الحسابات في Hugging Face!');
+        if (successMsg) showToast(successMsg);
         return true;
       } catch (e) {
-        showToast(`تعذّر حفظ الحسابات: ${e.message}`);
+        showToast(`تعذّر حفظ الإعدادات: ${e.message}`);
         return false;
       } finally {
         isSavingConfig = false;
@@ -896,8 +910,10 @@
       const enabledCount = trackedAccounts.filter(a => a.enabled).length;
 
       document.getElementById('headerSummary').textContent = config.hfToken
-        ? `${enabledCount} حساب مفعّل للمراقبة من أصل ${trackedAccounts.length}`
-        : 'مراقبة متعددة الحسابات وتسجيل تلقائي بأعلى جودة';
+        ? `${enabledCount} حساب مفعّل للمراقبة • فحص تلقائي كل ~2 دقيقة`
+        : 'مراقبة متعددة الحسابات • فحص تلقائي كل ~2 دقيقة';
+
+      document.getElementById('stopAllBtn').classList.toggle('hidden', !activeStreams.some(s => s.state === 'recording'));
 
       let st = 'idle';
       if (activeStreams.some(s => s.state === 'recording')) st = 'recording';
@@ -952,15 +968,19 @@
             ? Math.max(0, Math.floor((Date.now() - new Date(s.recording_started_at).getTime()) / 1000))
             : (s.elapsed_seconds || 0);
           const pct = Math.min(100, (sElapsed / maxSec) * 100);
+          const isStopping = s.status_detail === 'stopping_and_saving';
           return `
             <div class="active-stream-card">
               <div class="active-stream-head">
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <span class="pill ${isRec ? 'pill-failed' : 'pill-running'}">${isRec ? '● تسجيل حي' : '↑ جاري الرفع'}</span>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="pill ${isStopping ? 'pill-queued' : (isRec ? 'pill-failed' : 'pill-running')}">${isStopping ? '⏹ جاري الإيقاف والحفظ...' : (isRec ? '● تسجيل حي' : '↑ جاري الرفع')}</span>
                   <strong class="ltr">@${escapeHtml(s.username || '—')}</strong>
                   <span style="font-size:0.78rem;color:var(--text-dim);" class="ltr">${escapeHtml(s.current_file || '')}</span>
                 </div>
-                <strong class="ltr" style="font-variant-numeric:tabular-nums;">${formatDuration(sElapsed)}</strong>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <strong class="ltr" style="font-variant-numeric:tabular-nums;">${formatDuration(sElapsed)}</strong>
+                  ${isRec && !isStopping ? `<button class="btn btn-danger btn-sm" onclick="stopRecordingAccount('${escapeAttr(s.username)}')">⏹ إيقاف وحفظ</button>` : ''}
+                </div>
               </div>
               <div class="progress-bar">
                 <div class="progress-fill ${isRec ? '' : 'uploading'}" style="width:${pct}%"></div>
@@ -1077,7 +1097,10 @@
                 <span class="slider"></span>
                 <span>${acc.enabled ? 'مفعّل' : 'متوقف'}</span>
               </label>
-              <div style="display:flex;gap:6px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${state === 'recording'
+                  ? `<button class="btn btn-danger btn-sm" onclick="stopRecordingAccount('${escapeAttr(u)}')">⏹ إيقاف وحفظ</button>`
+                  : (acc.enabled ? `<button class="btn btn-primary btn-sm" onclick="triggerWorkflowNow('${escapeAttr(u)}')" title="فحص وبدء تسجيل هذا الحساب الآن بدون انتظار دقيقتين">تحقق الآن</button>` : '')}
                 <button class="btn btn-sm" onclick="filterVideosByAccount('${escapeAttr(u)}')">الفيديوهات</button>
                 <button class="btn btn-danger btn-sm" onclick="removeAccount('${escapeAttr(u)}')" title="حذف الحساب">حذف</button>
               </div>
@@ -1120,13 +1143,16 @@
         return;
       }
       const next = [...trackedAccounts, { username: uname, enabled: true }];
-      const ok = await saveHfConfig(next, `تمت إضافة @${uname} للمراقبة والتسجيل!`);
+      const ok = await saveHfConfig(
+        next,
+        `تمت إضافة @${uname} وسيتم فحصه فوراً!`,
+        { force_check_at: new Date().toISOString() }
+      );
       if (ok) {
         input.value = '';
-        if (config.ghToken) {
-          triggerWorkflowNow();
-        } else {
-          showToast('اضغط «فحص الآن» أو انتظر الجولة القادمة لبدء الفحص فوراً', 4500);
+        const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
+        if (!activeRun && config.ghToken) {
+          dispatchGitHubWorkflowOnly();
         }
       }
     }
@@ -1135,10 +1161,35 @@
       const next = trackedAccounts.map(a =>
         a.username.toLowerCase() === username.toLowerCase() ? { ...a, enabled } : a
       );
-      const ok = await saveHfConfig(next, enabled ? `تم تفعيل مراقبة @${username}` : `تم إيقاف مراقبة @${username}`);
-      if (ok && enabled && config.ghToken) {
-        triggerWorkflowNow();
+      const extra = enabled ? { force_check_at: new Date().toISOString() } : {};
+      const ok = await saveHfConfig(next, enabled ? `تم تفعيل مراقبة @${username} وسيُفحص فوراً` : `تم إيقاف مراقبة @${username}`, extra);
+      if (ok && enabled) {
+        const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
+        if (!activeRun && config.ghToken) {
+          dispatchGitHubWorkflowOnly();
+        }
       }
+    }
+
+    async function dispatchGitHubWorkflowOnly() {
+      try {
+        const resp = await fetch(
+          `https://api.github.com/repos/${config.ghRepo}/actions/workflows/${config.workflowFile}/dispatches`,
+          {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${config.ghToken}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ ref: 'main' })
+          }
+        );
+        if (resp.status === 204) {
+          showToast('بدأ تشغيل فحص فوري على GitHub Actions!');
+          setTimeout(() => refreshAll(false), 3500);
+        }
+      } catch {}
     }
 
     async function removeAccount(username) {
@@ -1325,35 +1376,81 @@
       }
     }
 
-    async function triggerWorkflowNow() {
-      if (!config.ghToken) {
-        showToast('أضف GitHub Token من الإعدادات لتشغيل الفحص الفوري');
-        openModal('settingsModal');
-        return;
-      }
+    async function stopRecordingAccount(username) {
+      if (!confirm(`هل تريد إيقاف تسجيل @${username} الآن؟\nسيتم إنهاء التسجيل بلطف وحفظ ورفع كل ما تم تسجيله حتى هذه اللحظة إلى Hugging Face Dataset.`)) return;
+      const nowIso = new Date().toISOString();
+      const nextStops = { ...(hfConfigMeta.stop_requests || {}), [username]: nowIso };
+      const ok = await saveHfConfig(
+        trackedAccounts,
+        `تم إرسال أمر إيقاف وحفظ تسجيل @${username} — سيتم الرفع خلال ~15–30 ثانية`,
+        { stop_requests: nextStops }
+      );
+      if (ok) setTimeout(() => refreshAll(false), 5000);
+    }
+
+    async function stopAllRecordings() {
+      if (!confirm('هل تريد إيقاف جميع التسجيلات النشطة الآن؟\nسيتم حفظ ورفع كل ما تم تسجيله سابقاً إلى Hugging Face Dataset قبل الإغلاق.')) return;
+      const nowIso = new Date().toISOString();
+      const ok = await saveHfConfig(
+        trackedAccounts,
+        'تم إرسال أمر إيقاف وحفظ لجميع التسجيلات النشطة — سيتم الرفع خلال ~15–30 ثانية',
+        { stop_all_at: nowIso }
+      );
+      if (ok) setTimeout(() => refreshAll(false), 5000);
+    }
+
+    async function triggerWorkflowNow(targetAccount = null) {
       const btn = document.getElementById('triggerBtn');
       btn.disabled = true;
       try {
-        const resp = await fetch(
-          `https://api.github.com/repos/${config.ghRepo}/actions/workflows/${config.workflowFile}/dispatches`,
-          {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${config.ghToken}`,
-              'Accept': 'application/vnd.github+json',
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ ref: 'main' })
+        const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
+        let signaled = false;
+
+        // 1. Always write force_check_at into config.json so any sleeping watcher checks immediately (~15s)
+        if (config.hfToken) {
+          signaled = await saveHfConfig(
+            trackedAccounts,
+            targetAccount
+              ? `تم إرسال أمر فحص فوري لـ @${targetAccount} بدون انتظار دقيقتين!`
+              : 'تم إرسال أمر فحص وبدء تسجيل فوري بدون انتظار دقيقتين!',
+            { force_check_at: new Date().toISOString() }
+          );
+        }
+
+        // 2. If no workflow is currently running, also trigger workflow_dispatch immediately
+        if (!activeRun) {
+          if (!config.ghToken) {
+            if (!signaled) {
+              showToast('أضف GitHub Token من الإعدادات لتشغيل الفحص الفوري');
+              openModal('settingsModal');
+            } else {
+              showToast('أضف GitHub Token لتشغيل تشغيلة جديدة فوراً، أو انتظر الجدولة التلقائية');
+            }
+            return;
           }
-        );
-        if (resp.status === 204) {
-          showToast('تم إرسال أمر الفحص الفوري لجميع الحسابات المفعّلة!');
-          setTimeout(() => refreshAll(false), 3500);
+          const resp = await fetch(
+            `https://api.github.com/repos/${config.ghRepo}/actions/workflows/${config.workflowFile}/dispatches`,
+            {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${config.ghToken}`,
+                'Accept': 'application/vnd.github+json',
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ ref: 'main' })
+            }
+          );
+          if (resp.status === 204) {
+            showToast('بدأ تشغيل فحص فوري على GitHub Actions!');
+            setTimeout(() => refreshAll(false), 3500);
+          } else {
+            showToast(`فشل التشغيل (HTTP ${resp.status})`);
+          }
         } else {
-          showToast(`فشل التشغيل (HTTP ${resp.status})`);
+          setTimeout(() => refreshAll(false), 5000);
         }
       } catch {
-        showToast('خطأ أثناء الاتصال بـ GitHub');
+        showToast('خطأ أثناء إرسال أمر الفحص الفوري');
       } finally {
         btn.disabled = false;
       }
@@ -1368,7 +1465,8 @@
     // Events
     document.getElementById('refreshBtn').addEventListener('click', () => refreshAll(true));
     document.getElementById('refreshIntervalSelect').addEventListener('change', scheduleAutoRefresh);
-    document.getElementById('triggerBtn').addEventListener('click', triggerWorkflowNow);
+    document.getElementById('triggerBtn').addEventListener('click', () => triggerWorkflowNow(null));
+    document.getElementById('stopAllBtn').addEventListener('click', stopAllRecordings);
     document.getElementById('addAccountBtn').addEventListener('click', addAccount);
     document.getElementById('newAccountInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') addAccount(); });
     document.getElementById('themeBtn').addEventListener('click', () => {

@@ -2,10 +2,12 @@ import http.cookiejar
 import json
 import logging
 import os
+import random
 import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +29,16 @@ HF_REPO_ID = os.getenv("HF_REPO_ID", "").strip()
 HF_FOLDER = os.getenv("HF_FOLDER", "raw_videos").strip().strip("/") or "raw_videos"
 TIKTOK_COOKIES = os.getenv("TIKTOK_COOKIES", "")
 
+try:
+    CHECK_INTERVAL = max(60, int(os.getenv("CHECK_INTERVAL", "120").strip()))
+except ValueError:
+    CHECK_INTERVAL = 120
+
+try:
+    MAX_WATCH_SECONDS = max(0, int(os.getenv("MAX_WATCH_SECONDS", "480").strip()))
+except ValueError:
+    MAX_WATCH_SECONDS = 480
+
 COOKIES_PATH = Path("/tmp/cookies.txt")
 RECORDINGS_DIR = Path("/tmp/recordings")
 USER_AGENT = (
@@ -35,15 +47,17 @@ USER_AGENT = (
     "Chrome/131.0.0.0 Safari/537.36"
 )
 
-# Gracefully handle SIGTERM (e.g., before GitHub Actions job timeout)
+# Gracefully handle SIGTERM/SIGINT (e.g., before GitHub Actions job timeout)
 active_process: Optional[subprocess.Popen] = None
+stop_event = threading.Event()
 interrupted = False
 
 
 def handle_signal(signum, _frame):
     global interrupted
     interrupted = True
-    logger.warning("Received signal %s; stopping recording gracefully so output can be uploaded.", signum)
+    stop_event.set()
+    logger.warning("Received signal %s; stopping gracefully so any recording can be uploaded.", signum)
     if active_process is not None and active_process.poll() is None:
         try:
             active_process.terminate()
@@ -157,16 +171,24 @@ def extract_live_status(html: str) -> tuple[bool, str]:
     if re.search(r'"status"\s*:\s*2\b', html):
         return True, 'found "status":2 in HTML'
 
+    lowered = html.lower()
+    if any(marker in lowered for marker in ("verify to continue", "captcha", "security check")):
+        return False, "challenge_page_detected"
+
     return False, "offline"
 
 
-def check_is_live(username: str) -> tuple[bool, str]:
-    """Request the user's TikTok live page and check status."""
+def check_is_live(session: requests.Session, username: str) -> tuple[bool, str, bool]:
+    """Request the user's TikTok live page. Returns (is_live, reason, should_backoff)."""
     live_url = f"https://www.tiktok.com/@{username}/live"
-    session = build_requests_session()
     resp = session.get(live_url, timeout=30, allow_redirects=True)
+    if resp.status_code in (403, 429):
+        return False, f"rate_limited_or_blocked (HTTP {resp.status_code})", True
     resp.raise_for_status()
-    return extract_live_status(resp.text)
+    is_live, reason = extract_live_status(resp.text)
+    if reason == "challenge_page_detected":
+        return False, reason, True
+    return is_live, reason, False
 
 
 def remux_to_mp4_copy(source_path: Path, target_path: Path) -> Path:
@@ -292,37 +314,72 @@ def main() -> int:
         logger.error("TIKTOK_USERNAME environment variable is required.")
         return 1
 
-    logger.info("Checking TikTok Live status for @%s (target: %s/%s)", TIKTOK_USERNAME, HF_REPO_ID, HF_FOLDER)
+    logger.info(
+        "Starting monitor for @%s | interval=~%ds | window=%ds | target=%s/%s",
+        TIKTOK_USERNAME,
+        CHECK_INTERVAL,
+        MAX_WATCH_SECONDS,
+        HF_REPO_ID,
+        HF_FOLDER,
+    )
+
     try:
         write_cookies_file()
-        try:
-            is_live, reason = check_is_live(TIKTOK_USERNAME)
-        except Exception as exc:
-            logger.error("Failed to check live status for @%s: %s", TIKTOK_USERNAME, exc)
-            # Exit cleanly? Wait: returning non-zero alerts GitHub Actions on real network/auth errors.
-            return 1
+        session = build_requests_session()
+        start_time = time.monotonic()
+        check_num = 0
 
-        logger.info("Live check result for @%s: is_live=%s (%s)", TIKTOK_USERNAME, is_live, reason)
-        if not is_live:
-            logger.info("@%s is not live right now. Exiting cleanly.", TIKTOK_USERNAME)
-            return 0
+        while not stop_event.is_set():
+            check_num += 1
+            try:
+                is_live, reason, should_backoff = check_is_live(session, TIKTOK_USERNAME)
+            except Exception as exc:
+                logger.error("Check #%d failed for @%s: %s", check_num, TIKTOK_USERNAME, exc)
+                elapsed = time.monotonic() - start_time
+                if elapsed + CHECK_INTERVAL > MAX_WATCH_SECONDS:
+                    return 1
+                wait_s = CHECK_INTERVAL + random.uniform(-10, 15)
+                logger.info("Waiting %.0fs before retry...", wait_s)
+                stop_event.wait(max(60, wait_s))
+                continue
 
-        recorded_file = record_live(TIKTOK_USERNAME)
-        if recorded_file is None:
-            logger.warning("No recording file was created (stream may have ended immediately or yt-dlp could not fetch it).")
-            return 0
+            logger.info("Check #%d for @%s: is_live=%s (%s)", check_num, TIKTOK_USERNAME, is_live, reason)
 
-        size_mb = recorded_file.stat().st_size / (1024 * 1024)
-        logger.info("Recording complete: %s (%.2f MB)", recorded_file.name, size_mb)
+            if should_backoff:
+                logger.warning("Backing off immediately (%s) to avoid triggering blocks/limits.", reason)
+                return 0
 
-        uploaded = upload_and_cleanup(recorded_file)
-        if not uploaded:
-            logger.error("Failed to upload %s to Hugging Face Dataset.", recorded_file.name)
-            return 1
+            if is_live:
+                recorded_file = record_live(TIKTOK_USERNAME)
+                if recorded_file is None:
+                    logger.warning("No recording file was created (stream ended immediately or yt-dlp failed).")
+                    return 0
+
+                size_mb = recorded_file.stat().st_size / (1024 * 1024)
+                logger.info("Recording complete: %s (%.2f MB)", recorded_file.name, size_mb)
+
+                uploaded = upload_and_cleanup(recorded_file)
+                if not uploaded:
+                    logger.error("Failed to upload %s to Hugging Face Dataset.", recorded_file.name)
+                    return 1
+                return 0
+
+            elapsed = time.monotonic() - start_time
+            if MAX_WATCH_SECONDS <= 0 or elapsed + CHECK_INTERVAL > MAX_WATCH_SECONDS:
+                logger.info(
+                    "@%s is still offline after %d check(s) (%.0fs elapsed). Exiting cleanly until next run.",
+                    TIKTOK_USERNAME,
+                    check_num,
+                    elapsed,
+                )
+                return 0
+
+            wait_s = max(60, CHECK_INTERVAL + random.uniform(-10, 15))
+            logger.info("Offline. Next check in %.0fs...", wait_s)
+            stop_event.wait(wait_s)
 
         return 0
     finally:
-        # Clean up sensitive cookies file after execution
         COOKIES_PATH.unlink(missing_ok=True)
 
 

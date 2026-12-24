@@ -1121,14 +1121,24 @@
       }
       const next = [...trackedAccounts, { username: uname, enabled: true }];
       const ok = await saveHfConfig(next, `تمت إضافة @${uname} للمراقبة والتسجيل!`);
-      if (ok) input.value = '';
+      if (ok) {
+        input.value = '';
+        if (config.ghToken) {
+          triggerWorkflowNow();
+        } else {
+          showToast('اضغط «فحص الآن» أو انتظر الجولة القادمة لبدء الفحص فوراً', 4500);
+        }
+      }
     }
 
     async function toggleAccount(username, enabled) {
       const next = trackedAccounts.map(a =>
         a.username.toLowerCase() === username.toLowerCase() ? { ...a, enabled } : a
       );
-      await saveHfConfig(next, enabled ? `تم تفعيل مراقبة @${username}` : `تم إيقاف مراقبة @${username}`);
+      const ok = await saveHfConfig(next, enabled ? `تم تفعيل مراقبة @${username}` : `تم إيقاف مراقبة @${username}`);
+      if (ok && enabled && config.ghToken) {
+        triggerWorkflowNow();
+      }
     }
 
     async function removeAccount(username) {

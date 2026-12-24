@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم تسجيل بث تيك توك المباشر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elevated: rgba(15, 23, 42, 0.78);
+      --bg-card: rgba(15, 23, 42, 0.65);
+      --bg-hover: rgba(30, 41, 59, 0.75);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: rgba(99, 102, 241, 0.15);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.14);
+      --shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.65);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --font: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f6fb;
+      --bg-elevated: rgba(255, 255, 255, 0.92);
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-hover: rgba(241, 245, 249, 0.95);
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --shadow: 0 18px 40px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(600px circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 55%),
+        radial-gradient(500px circle at 85% 0%, rgba(16, 185, 129, 0.10), transparent 55%),
+        radial-gradient(550px circle at 50% 100%, rgba(239, 68, 68, 0.07), transparent 60%);
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 56px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #ef4444, #6366f1);
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 8px 24px -8px rgba(239, 68, 68, 0.55);
+    }
+
+    .brand-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .handle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text);
+      background: var(--primary-soft);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      padding: 1px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      text-decoration: none;
+      direction: ltr;
+      transition: 0.2s;
+    }
+    .handle-pill:hover { background: rgba(99, 102, 241, 0.25); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 11px;
+      font-family: var(--font);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-hover); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 8px 20px -8px rgba(99, 102, 241, 0.65);
+    }
+    .btn-primary:hover { filter: brightness(1.08); background: linear-gradient(135deg, #6366f1, #4f46e5); }
+
+    .btn-success {
+      background: var(--success-soft);
+      border-color: rgba(16, 185, 129, 0.3);
+      color: var(--success);
+    }
+    .btn-success:hover { background: rgba(16, 185, 129, 0.24); }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: var(--danger);
+    }
+
+    .btn-icon {
+      padding: 8px;
+      width: 36px;
+      height: 36px;
+    }
+
+    .btn-sm { padding: 6px 11px; font-size: 0.79rem; border-radius: 9px; }
+
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
+      50% { box-shadow: 0 0 0 8px transparent; opacity: 0.78; }
+    }
+
+    /* Banner */
+    .notice-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+    }
+    .notice-banner.hidden { display: none; }
+
+    /* Hero Status Card */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      transition: border-color 0.25s ease;
+    }
+    .hero.state-recording {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.11), var(--bg-card) 55%);
+    }
+    .hero.state-uploading {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.10), var(--bg-card) 55%);
+    }
+    .hero.state-monitoring {
+      border-color: rgba(16, 185, 129, 0.38);
+    }
+    .hero.state-rate_limited, .hero.state-error {
+      border-color: rgba(245, 158, 11, 0.48);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.10), var(--bg-card) 55%);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+    .state-recording .status-badge { background: var(--danger-soft); color: var(--danger); }
+    .state-recording .dot { animation: pulseDot 1.3s ease-in-out infinite; }
+    .state-uploading .status-badge { background: var(--info-soft); color: var(--info); }
+    .state-uploading .dot { animation: pulseDot 1.6s ease-in-out infinite; }
+    .state-monitoring .status-badge { background: var(--success-soft); color: var(--success); }
+    .state-monitoring .dot { animation: pulseDot 2.2s ease-in-out infinite; }
+    .state-rate_limited .status-badge, .state-error .status-badge { background: var(--warning-soft); color: var(--warning); }
+    .state-idle .status-badge, .state-unknown .status-badge { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
+
+    .hero-heading {
+      font-size: 1.48rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    .hero-meta {
+      color: var(--text-muted);
+      font-size: 0.89rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      align-items: center;
+    }
+
+    .live-timer-box {
+      text-align: center;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 22px;
+      min-width: 185px;
+    }
+    [data-theme="light"] .live-timer-box { background: rgba(15, 23, 42, 0.04); }
+
+    .live-timer-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .live-timer-value {
+      font-size: 1.95rem;
+      font-weight: 700;
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+    }
+    .live-timer-sub {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+      direction: ltr;
+    }
+
+    .progress-wrap {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .progress-wrap.hidden { display: none; }
+
+    .progress-info {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .progress-bar {
+      height: 9px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444, #f97316);
+      transition: width 0.5s ease;
+    }
+    .hero.state-uploading .progress-fill {
+      background: linear-gradient(90deg, #38bdf8, #6366f1);
+      width: 100% !important;
+      animation: shimmer 1.4s linear infinite;
+      background-size: 200% 100%;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .hero-stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .mini-stat {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(148, 163, 184, 0.06);
+      border: 1px solid var(--border);
+    }
+    .mini-stat-label { font-size: 0.74rem; color: var(--text-dim); }
+    .mini-stat-val { font-size: 0.94rem; font-weight: 700; margin-top: 2px; direction: ltr; text-align: right; word-break: break-all; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .kpi-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .kpi-label { font-size: 0.79rem; color: var(--text-muted); }
+    .kpi-value { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+    .kpi-sub { font-size: 0.74rem; color: var(--text-dim); margin-top: 1px; }
+
+    /* Sections */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .count-pill {
+      font-size: 0.75rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      font-weight: 700;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .search-input, .select-input {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-family: var(--font);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-input { flex: 1; min-width: 190px; }
+    .search-input:focus, .select-input:focus { border-color: var(--primary); }
+
+    /* Videos Grid / List */
+    .videos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .video-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: all 0.2s ease;
+    }
+    .video-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .video-card.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+
+    .video-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .video-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(239, 68, 68, 0.18));
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--primary-hover);
+      flex-shrink: 0;
+    }
+    .video-meta { flex: 1; min-width: 0; }
+    .video-name {
+      font-size: 0.84rem;
+      font-weight: 700;
+      direction: ltr;
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .video-date {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .video-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+    .tag {
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: rgba(148, 163, 184, 0.11);
+      color: var(--text-muted);
+      font-weight: 600;
+      direction: ltr;
+    }
+    .video-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .video-actions .btn-primary { flex: 1; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td {
+      padding: 11px 10px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; }
+    tr:hover td { background: rgba(148, 163, 184, 0.04); }
+    .ltr { direction: ltr; display: inline-block; }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state svg { opacity: 0.45; margin-bottom: 10px; }
+    .empty-state p { font-size: 0.92rem; margin-bottom: 6px; }
+    .empty-state small { color: var(--text-dim); font-size: 0.8rem; }
+
+    /* Runs list */
+    .runs-list { display: flex; flex-direction: column; gap: 9px; }
+    .run-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    .run-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .pill-success { background: var(--success-soft); color: var(--success); }
+    .pill-running { background: var(--info-soft); color: var(--info); }
+    .pill-queued { background: var(--warning-soft); color: var(--warning); }
+    .pill-failed { background: var(--danger-soft); color: var(--danger); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.74);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .modal-title { font-size: 1.08rem; font-weight: 700; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .form-group input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-family: var(--font);
+      font-size: 0.86rem;
+      direction: ltr;
+    }
+    .form-hint { font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; }
+    .form-hint a { color: var(--primary-hover); }
+
+    /* Video Preview */
+    .modal.modal-wide { max-width: 780px; }
+    video#previewVideo {
+      width: 100%;
+      max-height: 65vh;
+      border-radius: 12px;
+      background: #000;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      margin-top: 10px;
+    }
+    .footer a { color: var(--text-muted); text-decoration: none; }
+    .footer a:hover { color: var(--text); }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 7l-7 5 7 5V7z"></path>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">لوحة مراقبة تسجيل TikTok Live</div>
+          <div class="brand-sub">
+            <span>الحساب المستهدف:</span>
+            <a id="tiktokLink" class="handle-pill" href="https://www.tiktok.com/@mohamedbariz1959/live" target="_blank" rel="noopener">@mohamedbariz1959</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <select id="refreshIntervalSelect" class="select-input" title="التحديث التلقائي">
+          <option value="15000">تحديث: 15ث</option>
+          <option value="30000" selected>تحديث: 30ث</option>
+          <option value="60000">تحديث: 1د</option>
+          <option value="0">تحديث يدوي</option>
+        </select>
+
+        <button id="refreshBtn" class="btn" title="تحديث الآن (R)">
+          <svg id="refreshIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          تحديث
+        </button>
+
+        <button id="triggerBtn" class="btn btn-primary" title="بدء فحص جديد على GitHub Actions">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          فحص الآن
+        </button>
+
+        <button id="themeBtn" class="btn btn-icon" title="تبديل المظهر">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <button id="settingsBtn" class="btn btn-icon" title="الإعدادات والربط">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Token Setup Notice -->
+    <div id="tokenNotice" class="notice-banner hidden">
+      <div>
+        <strong>اربط Hugging Face Token</strong> لعرض تقدم التسجيل المباشر وحجم الملف الحالي ومكتبة الفيديوهات المسجلة للتحميل.
+        <span style="color:var(--text-muted);display:block;font-size:0.79rem;">يُحفظ الـ Token محلياً في متصفحك فقط (localStorage) ولا يُرسل لأي طرف ثالث.</span>
+      </div>
+      <button id="openSettingsFromBanner" class="btn btn-primary btn-sm">إعداد الربط الآن</button>
+    </div>
+
+    <!-- Hero Live Status -->
+    <section id="heroCard" class="hero state-unknown">
+      <div class="hero-top">
+        <div>
+          <div id="statusBadge" class="status-badge">
+            <span class="dot"></span>
+            <span id="statusBadgeText">جاري قراءة الحالة...</span>
+          </div>
+          <h1 id="heroHeading" class="hero-heading">جاري الاتصال بمصادر البيانات</h1>
+          <div id="heroMeta" class="hero-meta">
+            <span>آخر تحديث للوحة: <strong id="lastUiRefresh">—</strong></span>
+          </div>
+        </div>
+
+        <div class="live-timer-box">
+          <div id="timerLabel" class="live-timer-label">مدة التسجيل الحالية</div>
+          <div id="timerValue" class="live-timer-value">00:00:00</div>
+          <div id="timerSub" class="live-timer-sub">في انتظار البث</div>
+        </div>
+      </div>
+
+      <!-- Recording / Uploading Progress -->
+      <div id="progressWrap" class="progress-wrap hidden">
+        <div class="progress-info">
+          <span id="progressFile">—</span>
+          <span id="progressMeta">—</span>
+        </div>
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div class="hero-stats-row">
+          <div class="mini-stat">
+            <div class="mini-stat-label">حجم الملف الحالي</div>
+            <div id="statFileSize" class="mini-stat-val">0 MB</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">متوسط معدل التسجيل</div>
+            <div id="statBitrate" class="mini-stat-val">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">بداية التسجيل</div>
+            <div id="statStartedAt" class="mini-stat-val">—</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">الحد الأقصى للجلسة</div>
+            <div id="statMaxLimit" class="mini-stat-val">05:50:00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:var(--primary-soft);color:var(--primary-hover);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+        </div>
+        <div>
+          <div class="kpi-label">عدد الفيديوهات</div>
+          <div id="kpiCount" class="kpi-value">—</div>
+          <div id="kpiFolderSub" class="kpi-sub">raw_videos</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:var(--success-soft);color:var(--success);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </div>
+        <div>
+          <div class="kpi-label">إجمالي الحجم</div>
+          <div id="kpiSize" class="kpi-value">—</div>
+          <div class="kpi-sub">بأعلى جودة أصلية (.mp4)</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:var(--info-soft);color:var(--info);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div>
+          <div class="kpi-label">آخر تشغيلة مراقبة</div>
+          <div id="kpiLastRun" class="kpi-value">—</div>
+          <div id="kpiLastRunSub" class="kpi-sub">GitHub Actions</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div>
+          <div class="kpi-label">آخر رفع مكتمل</div>
+          <div id="kpiLastUpload" class="kpi-value">—</div>
+          <div id="kpiLastUploadSub" class="kpi-sub">Hugging Face Dataset</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recorded Videos Section -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          الفيديوهات المسجلة
+          <span id="videosCountPill" class="count-pill">0</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button id="downloadSelectedBtn" class="btn btn-success btn-sm hidden">تحميل المحدد (<span id="selectedCount">0</span>)</button>
+          <button id="copyAllLinksBtn" class="btn btn-sm hidden">نسخ روابط الكل</button>
+          <a id="datasetLink" class="btn btn-sm" href="https://huggingface.co/datasets/yassineF/tiktok_videos" target="_blank" rel="noopener">فتح Dataset ↗</a>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input id="searchInput" class="search-input" type="search" placeholder="ابحث باسم الملف أو التاريخ (مثال: 20261224)..." />
+        <select id="sortSelect" class="select-input">
+          <option value="newest">الأحدث أولاً</option>
+          <option value="oldest">الأقدم أولاً</option>
+          <option value="largest">الأكبر حجماً</option>
+          <option value="smallest">الأصغر حجماً</option>
+        </select>
+        <button id="viewToggleBtn" class="btn btn-sm">عرض: بطاقات</button>
+        <button id="selectAllBtn" class="btn btn-sm hidden">تحديد الكل</button>
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-dim);margin-bottom:14px;">
+        💡 للتحميل المباشر والسريع للفيديوهات الخاصة، تأكد من تسجيل الدخول إلى <code>huggingface.co</code> في نفس المتصفح.
+      </div>
+
+      <div id="videosContainer">
+        <div class="empty-state">
+          <p>جاري تحميل قائمة الفيديوهات...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- GitHub Actions Runs History -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          سجل تشغيلات المراقبة (GitHub Actions)
+          <span id="runsCountPill" class="count-pill">0</span>
+        </div>
+        <a id="actionsLink" class="btn btn-sm" href="https://github.com/devbousseta/tiktok-live-recorder-actions/actions" target="_blank" rel="noopener">كل التشغيلات ↗</a>
+      </div>
+      <div id="runsList" class="runs-list">
+        <div class="empty-state"><p>جاري جلب سجل التشغيلات...</p></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      لوحة تحكم ثابتة مستضافة مجاناً على GitHub Pages • جميع البيانات تُقرأ مباشرة من
+      <a href="https://github.com/devbousseta/tiktok-live-recorder-actions" target="_blank" rel="noopener">GitHub</a>
+      و
+      <a id="footerDatasetLink" href="https://huggingface.co/datasets/yassineF/tiktok_videos" target="_blank" rel="noopener">Hugging Face</a>
+      بدون أي خادم وسيط.
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">إعدادات الاتصال بالمصادر</div>
+        <button class="btn btn-icon btn-sm" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label for="cfgHfToken">Hugging Face Token (مطلوب لعرض الفيديوهات والتقدم الحي)</label>
+        <input id="cfgHfToken" type="password" placeholder="hf_..." autocomplete="off" />
+        <div class="form-hint">
+          يُفضّل استخدام Read Token من
+          <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">إعدادات Hugging Face</a>.
+          يُحفظ داخل متصفحك فقط ولا يغادره.
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="cfgGhToken">GitHub Token (اختياري — لزر "فحص الآن")</label>
+        <input id="cfgGhToken" type="password" placeholder="github_pat_... أو ghp_..." autocomplete="off" />
+        <div class="form-hint">
+          مطلوب فقط لتشغيل فحص فوري بضغطة زر (`workflow_dispatch`). يُنصح بـ Fine-grained Token بصلاحية <code>Actions: Read and write</code> لهذا المستودع فقط.
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="cfgHfRepo">معرّف Dataset (HF_REPO_ID)</label>
+        <input id="cfgHfRepo" type="text" placeholder="yassineF/tiktok_videos" />
+      </div>
+
+      <div class="form-group">
+        <label for="cfgHfFolder">مجلد الفيديوهات (HF_FOLDER)</label>
+        <input id="cfgHfFolder" type="text" placeholder="raw_videos" />
+      </div>
+
+      <div class="form-group">
+        <label for="cfgUsername">حساب تيك توك (TIKTOK_USERNAME)</label>
+        <input id="cfgUsername" type="text" placeholder="mohamedbariz1959" />
+      </div>
+
+      <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap;">
+        <button id="clearTokensBtn" class="btn btn-danger btn-sm">مسح التوكنات من المتصفح</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" onclick="closeModal('settingsModal')">إلغاء</button>
+          <button id="saveSettingsBtn" class="btn btn-primary">حفظ وتحديث</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Preview Modal -->
+  <div id="previewModal" class="modal-backdrop">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div id="previewTitle" class="modal-title" style="direction:ltr;">preview.mp4</div>
+        <button class="btn btn-icon btn-sm" onclick="closePreview()">✕</button>
+      </div>
+      <video id="previewVideo" controls playsinline></video>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <span class="form-hint">إذا لم يعمل البث المباشر للفيديو الخاص، سجّل دخولك إلى huggingface.co في نفس المتصفح أو اضغط زر التحميل.</span>
+        <a id="previewDownloadLink" class="btn btn-primary btn-sm" href="#" target="_blank" rel="noopener">تحميل الفيديو كامل</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script>
+    const DEFAULTS = {
+      ghRepo: 'devbousseta/tiktok-live-recorder-actions',
+      workflowFile: 'tiktok_recorder.yml',
+      hfRepo: 'yassineF/tiktok_videos',
+      hfFolder: 'raw_videos',
+      username: 'mohamedbariz1959',
+      hfToken: '',
+      ghToken: '',
+      viewMode: 'grid',
+      theme: 'dark'
+    };
+
+    const STORAGE_KEY = 'tiktok_recorder_dashboard_v1';
+    let config = loadConfig();
+    let allVideos = [];
+    let selectedPaths = new Set();
+    let liveStatus = null;
+    let ghRuns = [];
+    let lastFetchTime = null;
+    let refreshTimer = null;
+    let tickTimer = null;
+
+    function loadConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        return { ...DEFAULTS, ...saved };
+      } catch {
+        return { ...DEFAULTS };
+      }
+    }
+
+    function saveConfig() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', config.theme || 'dark');
+    }
+
+    function showToast(msg, ms = 3200) {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), ms);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function closePreview() {
+      const v = document.getElementById('previewVideo');
+      v.pause();
+      v.removeAttribute('src');
+      v.load();
+      closeModal('previewModal');
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '0 MB';
+      const gb = bytes / (1024 ** 3);
+      if (gb >= 1) return `${gb.toFixed(2)} GB`;
+      const mb = bytes / (1024 ** 2);
+      if (mb >= 1) return `${mb.toFixed(1)} MB`;
+      return `${(bytes / 1024).toFixed(0)} KB`;
+    }
+
+    function formatDuration(totalSec) {
+      totalSec = Math.max(0, Math.floor(totalSec || 0));
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function formatRelative(isoStr) {
+      if (!isoStr) return '—';
+      const d = new Date(isoStr);
+      if (isNaN(d)) return '—';
+      const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+      if (diff < 0) {
+        const fwd = Math.abs(diff);
+        if (fwd < 60) return `بعد ${fwd}ث`;
+        return `بعد ${Math.floor(fwd / 60)}د`;
+      }
+      if (diff < 15) return 'الآن';
+      if (diff < 60) return `منذ ${diff} ثانية`;
+      if (diff < 3600) return `منذ ${Math.floor(diff / 60)} دقيقة`;
+      if (diff < 86400) return `منذ ${Math.floor(diff / 3600)} ساعة`;
+      return `منذ ${Math.floor(diff / 86400)} يوم`;
+    }
+
+    function formatExactDate(date) {
+      if (!date || isNaN(date)) return '—';
+      return date.toLocaleString('ar-MA', {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function parseTimestampFromName(filename) {
+      const m = filename.match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/);
+      if (!m) return null;
+      return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+    }
+
+    function getVideoUrl(pathInRepo, download = true) {
+      const encodedPath = pathInRepo.split('/').map(encodeURIComponent).join('/');
+      return `https://huggingface.co/datasets/${config.hfRepo}/resolve/main/${encodedPath}${download ? '?download=true' : ''}`;
+    }
+
+    function syncStaticLinks() {
+      const handle = config.username.replace(/^@/, '');
+      const ttLink = document.getElementById('tiktokLink');
+      ttLink.textContent = `@${handle}`;
+      ttLink.href = `https://www.tiktok.com/@${handle}/live`;
+
+      const dsUrl = `https://huggingface.co/datasets/${config.hfRepo}`;
+      document.getElementById('datasetLink').href = dsUrl;
+      document.getElementById('footerDatasetLink').href = dsUrl;
+      document.getElementById('kpiFolderSub').textContent = config.hfFolder;
+      document.getElementById('actionsLink').href = `https://github.com/${config.ghRepo}/actions`;
+
+      document.getElementById('tokenNotice').classList.toggle('hidden', !!config.hfToken);
+    }
+
+    async function fetchGitHubRuns() {
+      const url = `https://api.github.com/repos/${config.ghRepo}/actions/runs?per_page=10`;
+      const headers = { 'Accept': 'application/vnd.github+json' };
+      if (config.ghToken) headers['Authorization'] = `Bearer ${config.ghToken}`;
+      const resp = await fetch(url, { headers, cache: 'no-store' });
+      if (!resp.ok) throw new Error(`GitHub API ${resp.status}`);
+      const data = await resp.json();
+      ghRuns = data.workflow_runs || [];
+    }
+
+    async function fetchHfStatus() {
+      if (!config.hfToken) { liveStatus = null; return; }
+      const url = `https://huggingface.co/datasets/${config.hfRepo}/resolve/main/status.json?t=${Date.now()}`;
+      const resp = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${config.hfToken}` },
+        cache: 'no-store'
+      });
+      if (resp.status === 404) { liveStatus = null; return; }
+      if (!resp.ok) throw new Error(`HF Status ${resp.status}`);
+      liveStatus = await resp.json();
+    }
+
+    async function fetchHfVideos() {
+      if (!config.hfToken) { allVideos = []; return; }
+      const folder = config.hfFolder.replace(/^\/+|\/+$/g, '');
+      const url = `https://huggingface.co/api/datasets/${config.hfRepo}/tree/main/${encodeURIComponent(folder)}?t=${Date.now()}`;
+      const resp = await fetch(url, {
+        headers: { 'Authorization': `Bearer ${config.hfToken}` },
+        cache: 'no-store'
+      });
+      if (resp.status === 404) { allVideos = []; return; }
+      if (!resp.ok) throw new Error(`HF Tree ${resp.status}`);
+      const items = await resp.json();
+      allVideos = (Array.isArray(items) ? items : [])
+        .filter(item => item.type === 'file' && /\.(mp4|mkv|flv|ts|mov)$/i.test(item.path))
+        .map(item => {
+          const name = item.path.split('/').pop();
+          const parsed = parseTimestampFromName(name);
+          const sizeBytes = item.size ?? item.lfs?.size ?? 0;
+          return {
+            path: item.path,
+            name,
+            sizeBytes,
+            date: parsed || new Date(0),
+            hasParsedDate: !!parsed
+          };
+        });
+    }
+
+    function renderHero() {
+      const hero = document.getElementById('heroCard');
+      const badgeText = document.getElementById('statusBadgeText');
+      const heading = document.getElementById('heroHeading');
+      const meta = document.getElementById('heroMeta');
+      const progressWrap = document.getElementById('progressWrap');
+      const timerLabel = document.getElementById('timerLabel');
+      const timerValue = document.getElementById('timerValue');
+      const timerSub = document.getElementById('timerSub');
+
+      hero.className = 'hero';
+
+      const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
+      let st = liveStatus?.state || (activeRun ? 'monitoring' : 'idle');
+
+      // Guard against stale "recording" status if no GitHub run is actually running
+      if ((st === 'recording' || st === 'uploading') && ghRuns.length > 0 && !activeRun) {
+        st = 'idle';
+      }
+
+      hero.classList.add(`state-${st}`);
+
+      const metaParts = [];
+      if (liveStatus?.last_check_at) {
+        metaParts.push(`<span>آخر فحص: <strong>${formatRelative(liveStatus.last_check_at)}</strong></span>`);
+      }
+      if (liveStatus?.status_detail) {
+        metaParts.push(`<span>الحالة الفنية: <code class="ltr">${escapeHtml(liveStatus.status_detail)}</code></span>`);
+      }
+      if (activeRun) {
+        metaParts.push(`<a href="${activeRun.html_url}" target="_blank" rel="noopener" style="color:var(--info);font-weight:600;text-decoration:none;">تشغيلة #${activeRun.run_number} نشطة ↗</a>`);
+      } else if (liveStatus?.run_url) {
+        metaParts.push(`<a href="${liveStatus.run_url}" target="_blank" rel="noopener" style="color:var(--text-muted);text-decoration:none;">آخر تشغيلة #${liveStatus.run_number || ''} ↗</a>`);
+      }
+      metaParts.push(`<span>آخر تحديث للوحة: <strong id="lastUiRefresh">${lastFetchTime ? lastFetchTime.toLocaleTimeString('ar-MA') : '—'}</strong></span>`);
+      meta.innerHTML = metaParts.join('');
+
+      if (st === 'recording') {
+        badgeText.textContent = 'جاري التسجيل الآن مباشرة';
+        heading.textContent = `يتم تسجيل بث @${config.username} بأعلى جودة بدون إعادة ترميز`;
+        progressWrap.classList.remove('hidden');
+
+        const startIso = liveStatus?.recording_started_at;
+        const elapsed = startIso
+          ? Math.max(0, Math.floor((Date.now() - new Date(startIso).getTime()) / 1000))
+          : (liveStatus?.elapsed_seconds || 0);
+        const maxSec = (liveStatus?.max_job_minutes || 350) * 60;
+        const pct = Math.min(100, (elapsed / maxSec) * 100);
+
+        timerLabel.textContent = 'مدة التسجيل الحالية';
+        timerValue.textContent = formatDuration(elapsed);
+        timerSub.textContent = `${pct.toFixed(1)}% من حد الجلسة`;
+
+        document.getElementById('progressFile').textContent = liveStatus?.current_file || 'جاري إنشاء الملف...';
+        document.getElementById('progressMeta').textContent = `تحديث الحجم كل ~45 ثانية`;
+        document.getElementById('progressFill').style.width = `${pct}%`;
+        document.getElementById('statFileSize').textContent = formatBytes(liveStatus?.file_size_bytes || 0);
+        document.getElementById('statBitrate').textContent = liveStatus?.bitrate_mb_per_min
+          ? `${liveStatus.bitrate_mb_per_min} MB/min` : 'جاري الحساب...';
+        document.getElementById('statStartedAt').textContent = startIso
+          ? new Date(startIso).toLocaleTimeString('ar-MA') : '—';
+        document.getElementById('statMaxLimit').textContent = formatDuration(maxSec);
+      } else if (st === 'uploading') {
+        badgeText.textContent = 'اكتمل التسجيل — جاري الرفع';
+        heading.textContent = 'يتم رفع الفيديو الآن إلى Hugging Face Dataset';
+        progressWrap.classList.remove('hidden');
+        timerLabel.textContent = 'المدة المسجلة';
+        timerValue.textContent = formatDuration(liveStatus?.elapsed_seconds || 0);
+        timerSub.textContent = formatBytes(liveStatus?.file_size_bytes || 0);
+        document.getElementById('progressFile').textContent = liveStatus?.current_file || '—';
+        document.getElementById('progressMeta').textContent = 'سيُحذف الملف المؤقت تلقائياً فور انتهاء الرفع';
+        document.getElementById('statFileSize').textContent = formatBytes(liveStatus?.file_size_bytes || 0);
+        document.getElementById('statBitrate').textContent = 'جاري الرفع...';
+        document.getElementById('statStartedAt').textContent = '—';
+      } else if (st === 'monitoring') {
+        badgeText.textContent = 'المراقبة التلقائية نشطة';
+        heading.textContent = `يتم فحص حساب @${config.username} كل ~2 دقيقة`;
+        progressWrap.classList.add('hidden');
+        timerLabel.textContent = liveStatus?.next_check_at ? 'الفحص القادم' : 'حالة المراقب';
+        if (liveStatus?.next_check_at) {
+          const left = Math.max(0, Math.floor((new Date(liveStatus.next_check_at).getTime() - Date.now()) / 1000));
+          timerValue.textContent = formatDuration(left);
+          timerSub.textContent = `فحص #${liveStatus.check_count || 1} في هذه التشغيلة`;
+        } else {
+          timerValue.textContent = 'نشط';
+          timerSub.textContent = activeRun ? `Run #${activeRun.run_number}` : 'جاري التحقق';
+        }
+      } else if (st === 'rate_limited' || st === 'error') {
+        badgeText.textContent = st === 'rate_limited' ? 'تراجع مؤقت لتجنب الحظر' : 'تنبيه خطأ';
+        heading.textContent = st === 'rate_limited'
+          ? 'طلب TikTok تحققاً أو تقييداً مؤقتاً — سيعاود النظام لاحقاً تلقائياً'
+          : (liveStatus?.last_error || 'حدث خطأ في آخر تشغيلة');
+        progressWrap.classList.add('hidden');
+        timerLabel.textContent = 'الحالة';
+        timerValue.textContent = 'توقف مؤقت';
+        timerSub.textContent = liveStatus?.status_detail || '';
+      } else {
+        badgeText.textContent = 'في انتظار بدء بث مباشر';
+        heading.textContent = `لا يوجد بث مباشر حالياً على @${config.username}`;
+        progressWrap.classList.add('hidden');
+        timerLabel.textContent = 'مدة التسجيل الحالية';
+        timerValue.textContent = '00:00:00';
+        timerSub.textContent = 'سيبدأ التسجيل تلقائياً فور فتح البث';
+      }
+    }
+
+    function renderKpis() {
+      const totalBytes = allVideos.reduce((sum, v) => sum + v.sizeBytes, 0);
+      document.getElementById('kpiCount').textContent = config.hfToken ? allVideos.length : '—';
+      document.getElementById('kpiSize').textContent = config.hfToken ? formatBytes(totalBytes) : '—';
+
+      if (ghRuns.length > 0) {
+        const last = ghRuns[0];
+        const map = {
+          completed: last.conclusion === 'success' ? 'نجحت' : (last.conclusion || 'مكتملة'),
+          in_progress: 'قيد التشغيل',
+          queued: 'في الانتظار'
+        };
+        document.getElementById('kpiLastRun').textContent = map[last.status] || last.status;
+        document.getElementById('kpiLastRunSub').textContent = `Run #${last.run_number} • ${formatRelative(last.updated_at || last.created_at)}`;
+      }
+
+      if (liveStatus?.last_upload_at) {
+        document.getElementById('kpiLastUpload').textContent = formatRelative(liveStatus.last_upload_at);
+        document.getElementById('kpiLastUploadSub').textContent = liveStatus.last_recording_size_mb
+          ? `${liveStatus.last_recording_size_mb} MB`
+          : (liveStatus.last_uploaded_file?.split('/').pop() || 'Hugging Face');
+      } else if (allVideos.length > 0) {
+        const newest = [...allVideos].sort((a, b) => b.date - a.date)[0];
+        document.getElementById('kpiLastUpload').textContent = newest.hasParsedDate ? formatRelative(newest.date.toISOString()) : newest.name;
+        document.getElementById('kpiLastUploadSub').textContent = formatBytes(newest.sizeBytes);
+      } else {
+        document.getElementById('kpiLastUpload').textContent = config.hfToken ? 'لا يوجد بعد' : '—';
+        document.getElementById('kpiLastUploadSub').textContent = 'Hugging Face Dataset';
+      }
+    }
+
+    function getFilteredVideos() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sort = document.getElementById('sortSelect').value;
+      const list = allVideos.filter(v => !q || v.name.toLowerCase().includes(q));
+      list.sort((a, b) => {
+        if (sort === 'oldest') return a.date - b.date;
+        if (sort === 'largest') return b.sizeBytes - a.sizeBytes;
+        if (sort === 'smallest') return a.sizeBytes - b.sizeBytes;
+        return b.date - a.date;
+      });
+      return list;
+    }
+
+    function updateSelectionUi() {
+      const count = selectedPaths.size;
+      document.getElementById('selectedCount').textContent = count;
+      document.getElementById('downloadSelectedBtn').classList.toggle('hidden', count === 0);
+      document.getElementById('copyAllLinksBtn').classList.toggle('hidden', allVideos.length === 0);
+      document.getElementById('selectAllBtn').classList.toggle('hidden', allVideos.length === 0);
+      document.getElementById('selectAllBtn').textContent =
+        count > 0 && count === allVideos.length ? 'إلغاء التحديد' : 'تحديد الكل';
+    }
+
+    function renderVideos() {
+      const container = document.getElementById('videosContainer');
+      const filtered = getFilteredVideos();
+      document.getElementById('videosCountPill').textContent = filtered.length;
+      updateSelectionUi();
+
+      if (!config.hfToken) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <p>أدخل Hugging Face Token من الإعدادات لعرض وتحميل الفيديوهات المسجلة</p>
+            <small>مستودع الفيديوهات خاص (Private) لحماية خصوصيتك.</small>
+          </div>`;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            <p>${allVideos.length === 0 ? 'لم يتم تسجيل أي بث بعد' : 'لا توجد نتائج مطابقة للبحث'}</p>
+            <small>${allVideos.length === 0 ? 'بمجرد بدء البث المباشر وانتهائه سيظهر الملف هنا جاهزاً للتحميل الكامل.' : 'جرّب مسح نص البحث.'}</small>
+          </div>`;
+        return;
+      }
+
+      if (config.viewMode === 'table') {
+        container.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>اسم الملف</th>
+                  <th>التاريخ</th>
+                  <th>الحجم</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(v => {
+                  const dlUrl = getVideoUrl(v.path, true);
+                  const checked = selectedPaths.has(v.path) ? 'checked' : '';
+                  return `
+                    <tr>
+                      <td><input type="checkbox" ${checked} onchange="toggleSelect('${escapeAttr(v.path)}')" /></td>
+                      <td><span class="ltr" style="font-weight:600;">${escapeHtml(v.name)}</span></td>
+                      <td>${v.hasParsedDate ? formatExactDate(v.date) : '—'}</td>
+                      <td><span class="tag">${formatBytes(v.sizeBytes)}</span></td>
+                      <td style="display:flex;gap:6px;">
+                        <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">تحميل</a>
+                        <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')">معاينة</button>
+                        <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ رابط التحميل')">نسخ</button>
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } else {
+        container.innerHTML = `
+          <div class="videos-grid">
+            ${filtered.map(v => {
+              const dlUrl = getVideoUrl(v.path, true);
+              const sel = selectedPaths.has(v.path);
+              return `
+                <div class="video-card ${sel ? 'selected' : ''}">
+                  <div class="video-card-top">
+                    <input type="checkbox" ${sel ? 'checked' : ''} onchange="toggleSelect('${escapeAttr(v.path)}')" style="margin-top:4px;" />
+                    <div class="video-thumb">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19 8 5"/></svg>
+                    </div>
+                    <div class="video-meta">
+                      <div class="video-name" title="${escapeAttr(v.name)}">${escapeHtml(v.name)}</div>
+                      <div class="video-date">${v.hasParsedDate ? formatExactDate(v.date) : 'تاريخ غير معروف'}</div>
+                    </div>
+                  </div>
+                  <div class="video-tags">
+                    <span class="tag">${formatBytes(v.sizeBytes)}</span>
+                    <span class="tag">${v.name.split('.').pop().toUpperCase()}</span>
+                    ${v.hasParsedDate ? `<span class="tag">${formatRelative(v.date.toISOString())}</span>` : ''}
+                  </div>
+                  <div class="video-actions">
+                    <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">⬇ تحميل كامل</a>
+                    <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')" title="معاينة سريعة">▶</button>
+                    <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ رابط التحميل')" title="نسخ الرابط">نسخ</button>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>`;
+      }
+    }
+
+    function renderRuns() {
+      const el = document.getElementById('runsList');
+      document.getElementById('runsCountPill').textContent = ghRuns.length;
+      if (ghRuns.length === 0) {
+        el.innerHTML = `<div class="empty-state"><p>لا توجد تشغيلات بعد.</p></div>`;
+        return;
+      }
+      el.innerHTML = ghRuns.slice(0, 8).map(r => {
+        let pillClass = 'pill-success', pillText = 'نجح';
+        if (r.status === 'in_progress') { pillClass = 'pill-running'; pillText = 'قيد التشغيل'; }
+        else if (r.status === 'queued') { pillClass = 'pill-queued'; pillText = 'في الانتظار'; }
+        else if (r.conclusion && r.conclusion !== 'success') { pillClass = 'pill-failed'; pillText = r.conclusion; }
+
+        const durSec = r.run_started_at
+          ? Math.max(0, Math.floor(((r.status === 'completed' ? new Date(r.updated_at) : Date.now()) - new Date(r.run_started_at)) / 1000))
+          : 0;
+        const ev = r.event === 'schedule' ? 'تلقائي (cron)' : 'يدوي';
+        return `
+          <div class="run-item">
+            <div class="run-left">
+              <span class="pill ${pillClass}">${pillText}</span>
+              <strong>Run #${r.run_number}</strong>
+              <span style="color:var(--text-muted);">${ev}</span>
+              <span style="color:var(--text-dim);">${formatRelative(r.created_at)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="tag">${formatDuration(durSec)}</span>
+              <a class="btn btn-sm" href="${r.html_url}" target="_blank" rel="noopener">السجل ↗</a>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function escapeAttr(s) {
+      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    function toggleSelect(path) {
+      if (selectedPaths.has(path)) selectedPaths.delete(path);
+      else selectedPaths.add(path);
+      renderVideos();
+    }
+
+    function openPreview(path, name) {
+      const url = getVideoUrl(path, false);
+      document.getElementById('previewTitle').textContent = name;
+      document.getElementById('previewDownloadLink').href = getVideoUrl(path, true);
+      const v = document.getElementById('previewVideo');
+      v.src = url;
+      openModal('previewModal');
+    }
+
+    async function copyText(text, okMsg = 'تم النسخ!') {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(okMsg);
+      } catch {
+        showToast('تعذّر النسخ التلقائي');
+      }
+    }
+
+    async function refreshAll(manual = false) {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('spin');
+      try {
+        const results = await Promise.allSettled([
+          fetchGitHubRuns(),
+          fetchHfStatus(),
+          fetchHfVideos()
+        ]);
+        const errors = results.filter(r => r.status === 'rejected').map(r => r.reason?.message);
+        if (manual && errors.length > 0) {
+          showToast(`تعذّر جلب بعض البيانات: ${errors[0]}`);
+        } else {
+          lastFetchTime = new Date();
+          if (manual) showToast('تم تحديث الحالة والملفات');
+        }
+        renderHero();
+        renderKpis();
+        renderVideos();
+        renderRuns();
+      } finally {
+        setTimeout(() => icon.classList.remove('spin'), 300);
+      }
+    }
+
+    async function triggerWorkflowNow() {
+      if (!config.ghToken) {
+        showToast('أضف GitHub Token من الإعدادات لتشغيل الفحص الفوري');
+        openModal('settingsModal');
+        return;
+      }
+      const btn = document.getElementById('triggerBtn');
+      btn.disabled = true;
+      try {
+        const resp = await fetch(
+          `https://api.github.com/repos/${config.ghRepo}/actions/workflows/${config.workflowFile}/dispatches`,
+          {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${config.ghToken}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ ref: 'main' })
+          }
+        );
+        if (resp.status === 204) {
+          showToast('تم إرسال أمر الفحص الفوري إلى GitHub Actions!');
+          setTimeout(() => refreshAll(false), 3500);
+        } else {
+          showToast(`فشل التشغيل (HTTP ${resp.status}) — تأكد من صلاحية التوكن`);
+        }
+      } catch (e) {
+        showToast('خطأ أثناء الاتصال بـ GitHub');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function scheduleAutoRefresh() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      const ms = parseInt(document.getElementById('refreshIntervalSelect').value, 10);
+      if (ms > 0) {
+        refreshTimer = setInterval(() => refreshAll(false), ms);
+      }
+    }
+
+    // Wire events
+    document.getElementById('refreshBtn').addEventListener('click', () => refreshAll(true));
+    document.getElementById('refreshIntervalSelect').addEventListener('change', scheduleAutoRefresh);
+    document.getElementById('triggerBtn').addEventListener('click', triggerWorkflowNow);
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      config.theme = config.theme === 'dark' ? 'light' : 'dark';
+      saveConfig();
+      applyTheme();
+    });
+
+    function openSettings() {
+      document.getElementById('cfgHfToken').value = config.hfToken || '';
+      document.getElementById('cfgGhToken').value = config.ghToken || '';
+      document.getElementById('cfgHfRepo').value = config.hfRepo;
+      document.getElementById('cfgHfFolder').value = config.hfFolder;
+      document.getElementById('cfgUsername').value = config.username;
+      openModal('settingsModal');
+    }
+
+    document.getElementById('settingsBtn').addEventListener('click', openSettings);
+    document.getElementById('openSettingsFromBanner').addEventListener('click', openSettings);
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      config.hfToken = document.getElementById('cfgHfToken').value.trim();
+      config.ghToken = document.getElementById('cfgGhToken').value.trim();
+      config.hfRepo = document.getElementById('cfgHfRepo').value.trim() || DEFAULTS.hfRepo;
+      config.hfFolder = document.getElementById('cfgHfFolder').value.trim().replace(/^\/+|\/+$/g, '') || DEFAULTS.hfFolder;
+      config.username = document.getElementById('cfgUsername').value.trim().replace(/^@/, '') || DEFAULTS.username;
+      saveConfig();
+      syncStaticLinks();
+      closeModal('settingsModal');
+      showToast('تم حفظ الإعدادات');
+      refreshAll(true);
+    });
+
+    document.getElementById('clearTokensBtn').addEventListener('click', () => {
+      config.hfToken = '';
+      config.ghToken = '';
+      saveConfig();
+      document.getElementById('cfgHfToken').value = '';
+      document.getElementById('cfgGhToken').value = '';
+      syncStaticLinks();
+      showToast('تم مسح التوكنات من المتصفح');
+      refreshAll(false);
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderVideos);
+    document.getElementById('sortSelect').addEventListener('change', renderVideos);
+
+    document.getElementById('viewToggleBtn').addEventListener('click', () => {
+      config.viewMode = config.viewMode === 'grid' ? 'table' : 'grid';
+      saveConfig();
+      document.getElementById('viewToggleBtn').textContent =
+        config.viewMode === 'grid' ? 'عرض: بطاقات' : 'عرض: جدول';
+      renderVideos();
+    });
+
+    document.getElementById('selectAllBtn').addEventListener('click', () => {
+      if (selectedPaths.size === allVideos.length) selectedPaths.clear();
+      else allVideos.forEach(v => selectedPaths.add(v.path));
+      renderVideos();
+    });
+
+    document.getElementById('downloadSelectedBtn').addEventListener('click', () => {
+      const items = [...selectedPaths];
+      if (!items.length) return;
+      showToast(`بدء تحميل ${items.length} ملف(ات) بالتتابع...`);
+      items.forEach((p, idx) => {
+        setTimeout(() => {
+          const a = document.createElement('a');
+          a.href = getVideoUrl(p, true);
+          a.target = '_blank';
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }, idx * 800);
+      });
+    });
+
+    document.getElementById('copyAllLinksBtn').addEventListener('click', () => {
+      const links = allVideos.map(v => getVideoUrl(v.path, true)).join('\n');
+      copyText(links, `تم نسخ ${allVideos.length} رابط`);
+    });
+
+    // Keyboard shortcut R to refresh
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeModal('settingsModal'); closePreview(); }
+      if ((e.key === 'r' || e.key === 'R') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+        refreshAll(true);
+      }
+    });
+
+    // Close modals clicking backdrop
+    document.querySelectorAll('.modal-backdrop').forEach(b => {
+      b.addEventListener('click', (e) => {
+        if (e.target === b) {
+          if (b.id === 'previewModal') closePreview();
+          else closeModal(b.id);
+        }
+      });
+    });
+
+    // Init
+    applyTheme();
+    syncStaticLinks();
+    document.getElementById('viewToggleBtn').textContent =
+      config.viewMode === 'grid' ? 'عرض: بطاقات' : 'عرض: جدول';
+    refreshAll(false);
+    scheduleAutoRefresh();
+    tickTimer = setInterval(renderHero, 1000);
+  </script>
+</body>
+</html>

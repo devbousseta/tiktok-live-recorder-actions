@@ -438,16 +438,88 @@ def extract_live_status(html: str) -> tuple[bool, str]:
     return False, "offline"
 
 
-def check_is_live(session: requests.Session, username: str) -> tuple[bool, str, bool]:
+def pick_best_stream_url(live_room: dict) -> Optional[str]:
+    """Select the highest-quality video+audio stream URL (skipping audio-only 'ao') from api-live JSON."""
+    sd_raw = (
+        live_room.get("streamData", {})
+        .get("pull_data", {})
+        .get("stream_data")
+    )
+    if not sd_raw:
+        return None
+    try:
+        parsed = json.loads(sd_raw)
+    except (json.JSONDecodeError, TypeError):
+        return None
+
+    data_map = parsed.get("data", {})
+    if not isinstance(data_map, dict) or not data_map:
+        return None
+
+    # Preferred quality order (highest video quality first; ignore audio-only 'ao')
+    priority = ["origin", "uhd", "hd", "sd", "ld"]
+    candidates = [q for q in priority if q in data_map]
+    # Add any other non-audio-only quality keys
+    for q in data_map.keys():
+        if q != "ao" and q not in candidates:
+            candidates.append(q)
+
+    for q in candidates:
+        main = data_map.get(q, {}).get("main", {})
+        # Prefer FLV (reliable continuous stream for TikTok Live) then HLS
+        for key in ("flv", "hls"):
+            url = main.get(key)
+            if url:
+                return url
+    return None
+
+
+def check_is_live(session: requests.Session, username: str) -> tuple[bool, str, bool, Optional[str]]:
+    """
+    Check live status via TikTok's official JSON API first (api-live/user/room),
+    falling back to the HTML /live page if needed.
+    Returns (is_live, reason, should_backoff, direct_stream_url).
+    """
+    api_url = f"https://www.tiktok.com/api-live/user/room/?aid=1988&sourceType=54&uniqueId={username}"
+    try:
+        api_resp = session.get(
+            api_url,
+            timeout=25,
+            headers={
+                "Accept": "application/json, text/plain, */*",
+                "Referer": f"https://www.tiktok.com/@{username}/live",
+            },
+        )
+        if api_resp.status_code in (403, 429):
+            return False, f"rate_limited_or_blocked (HTTP {api_resp.status_code})", True, None
+        if api_resp.status_code == 200 and api_resp.text.strip().startswith("{"):
+            payload = api_resp.json()
+            data = payload.get("data") or {}
+            live_room = data.get("liveRoom") or {}
+            user_info = data.get("user") or {}
+            room_status = live_room.get("status")
+            if room_status is None:
+                room_status = user_info.get("status")
+            if room_status is not None:
+                is_live = int(room_status) == 2
+                stream_url = pick_best_stream_url(live_room) if is_live else None
+                room_id = user_info.get("roomId") or live_room.get("roomId") or ""
+                reason = f"api_live status={room_status}" + (f" room={room_id}" if is_live and room_id else "")
+                return is_live, reason, False, stream_url
+    except Exception as exc:
+        logger.warning("[@%s] api-live check failed (%s); falling back to HTML check.", username, exc)
+
     live_url = f"https://www.tiktok.com/@{username}/live"
     resp = session.get(live_url, timeout=30, allow_redirects=True)
     if resp.status_code in (403, 429):
-        return False, f"rate_limited_or_blocked (HTTP {resp.status_code})", True
+        return False, f"rate_limited_or_blocked (HTTP {resp.status_code})", True, None
     resp.raise_for_status()
+    if "SlardarWAF" in resp.text and "SIGI_STATE" not in resp.text:
+        return False, "waf_challenge_on_html", False, None
     is_live, reason = extract_live_status(resp.text)
     if reason == "challenge_page_detected":
-        return False, reason, True
-    return is_live, reason, False
+        return False, reason, True, None
+    return is_live, reason, False, None
 
 
 def remux_to_mp4_copy(source_path: Path, target_path: Path) -> Path:
@@ -581,7 +653,7 @@ def upload_and_cleanup(username: str, file_path: Path, duration_s: int) -> bool:
     return False
 
 
-def record_and_upload_worker(username: str) -> None:
+def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = None) -> None:
     """Thread worker: record one account's live stream, publish heartbeats, then upload & delete."""
     RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
     started_dt = datetime.now(timezone.utc)
@@ -591,7 +663,10 @@ def record_and_upload_worker(username: str) -> None:
     output_path = RECORDINGS_DIR / f"{prefix}.mp4"
     live_url = f"https://www.tiktok.com/@{username}/live"
 
-    cmd = [
+    # Build recording commands: prefer yt-dlp on direct stream URL (fast, immune to HTML WAF),
+    # or yt-dlp on live page URL, with ffmpeg stream-copy fallback.
+    primary_target = direct_stream_url or live_url
+    ytdlp_cmd = [
         "yt-dlp",
         "-f", "best",
         "--remux-video", "mp4",
@@ -599,8 +674,8 @@ def record_and_upload_worker(username: str) -> None:
         "--no-check-certificates",
     ]
     if COOKIES_PATH.exists():
-        cmd.extend(["--cookies", str(COOKIES_PATH)])
-    cmd.extend(["-o", str(output_path), live_url])
+        ytdlp_cmd.extend(["--cookies", str(COOKIES_PATH)])
+    ytdlp_cmd.extend(["-o", str(output_path), primary_target])
 
     publish_status(
         account=username,
@@ -641,9 +716,7 @@ def record_and_upload_worker(username: str) -> None:
     hb_thread = threading.Thread(target=heartbeat, name=f"hb-{username}", daemon=True)
     hb_thread.start()
 
-    logger.info("[@%s] Starting recording -> %s", username, output_path)
-    proc = None
-    try:
+    def run_cmd(cmd: list[str], label: str) -> int:
         proc = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
@@ -653,20 +726,45 @@ def record_and_upload_worker(username: str) -> None:
         )
         with procs_lock:
             active_processes[username] = proc
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                cleaned = line.strip()
+                if cleaned:
+                    logger.info("[%s @%s] %s", label, username, cleaned)
+            return proc.wait()
+        finally:
+            with procs_lock:
+                active_processes.pop(username, None)
 
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            cleaned = line.strip()
-            if cleaned:
-                logger.info("[yt-dlp @%s] %s", username, cleaned)
-        exit_code = proc.wait()
+    logger.info(
+        "[@%s] Starting recording (%s) -> %s",
+        username,
+        "direct stream" if direct_stream_url else "live page",
+        output_path,
+    )
+    try:
+        exit_code = run_cmd(ytdlp_cmd, "yt-dlp")
         logger.info("[@%s] yt-dlp exited with code %s (interrupted=%s)", username, exit_code, interrupted)
+
+        # Fallback: direct ffmpeg stream-copy if yt-dlp produced no file and we have a stream URL
+        if not interrupted and direct_stream_url and find_recorded_file(prefix, output_path) is None:
+            logger.warning("[@%s] yt-dlp produced no file; falling back to ffmpeg stream copy.", username)
+            raw_ext = ".flv" if ".flv" in direct_stream_url.lower() else ".mp4"
+            raw_out = RECORDINGS_DIR / f"{prefix}_raw{raw_ext}"
+            ff_cmd = [
+                "ffmpeg", "-y",
+                "-headers", f"User-Agent: {USER_AGENT}\r\nReferer: https://www.tiktok.com/\r\n",
+                "-i", direct_stream_url,
+                "-c", "copy",
+                str(raw_out),
+            ]
+            ff_code = run_cmd(ff_cmd, "ffmpeg")
+            logger.info("[@%s] ffmpeg exited with code %s", username, ff_code)
     except Exception as exc:
         logger.exception("[@%s] Recording error: %s", username, exc)
         publish_status(account=username, account_updates={"last_error": f"Recording error: {exc}"})
     finally:
-        with procs_lock:
-            active_processes.pop(username, None)
         hb_stop.set()
         hb_thread.join(timeout=5)
 
@@ -759,7 +857,7 @@ def main() -> int:
 
                 now_dt = datetime.now(timezone.utc)
                 try:
-                    is_live, reason, should_backoff = check_is_live(session, uname)
+                    is_live, reason, should_backoff, direct_stream_url = check_is_live(session, uname)
                 except Exception as exc:
                     logger.error("[@%s] Round #%d check error: %s", uname, check_round, exc)
                     publish_status(
@@ -823,7 +921,7 @@ def main() -> int:
 
                     t = threading.Thread(
                         target=record_and_upload_worker,
-                        args=(uname,),
+                        args=(uname, direct_stream_url),
                         name=f"rec-{uname}",
                         daemon=True,
                     )

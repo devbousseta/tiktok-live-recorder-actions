@@ -628,6 +628,22 @@
         <input id="cfgHfFolder" type="text" placeholder="raw_videos" />
       </div>
 
+      <div style="border-top:1px solid var(--border);margin:18px 0 14px;padding-top:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <label for="cfgCookiesText" style="font-size:0.86rem;font-weight:700;margin:0;">🍪 تحديث كوكيز TikTok (TIKTOK_COOKIES)</label>
+          <span id="cookieHealthBadge" class="pill pill-muted">غير معروف</span>
+        </div>
+        <textarea id="cfgCookiesText" rows="5" placeholder="# Netscape HTTP Cookie File&#10;.tiktok.com&#9;TRUE&#9;/&#9;..." style="width:100%;background:var(--bg);border:1px solid var(--border-strong);color:var(--text);padding:9px 12px;border-radius:10px;font-family:monospace;font-size:0.78rem;direction:ltr;resize:vertical;"></textarea>
+        <div id="cookieParsedPreview" class="form-hint" style="margin-top:5px;">
+          تُحفظ الكوكيز بشكل خاص داخل <code>cookies.txt</code> في Hugging Face Dataset (لا تُحفظ في متصفحك ولا في المستودع العام)، ويعتمدها المراقب تلقائياً في الجولة التالية دون تعديل GitHub Secrets.
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:9px;gap:8px;flex-wrap:wrap;">
+          <input id="cookiesFileInput" type="file" accept=".txt" class="hidden" />
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('cookiesFileInput').click()">📂 رفع ملف cookies.txt</button>
+          <button type="button" id="saveCookiesBtn" class="btn btn-success btn-sm">حفظ الكوكيز الآن</button>
+        </div>
+      </div>
+
       <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap;">
         <button id="clearTokensBtn" class="btn btn-danger btn-sm">مسح التوكنات من المتصفح</button>
         <div style="display:flex;gap:8px;">
@@ -880,7 +896,8 @@
       hfConfigMeta = {
         stop_requests: data.stop_requests || {},
         stop_all_at: data.stop_all_at || null,
-        force_check_at: data.force_check_at || null
+        force_check_at: data.force_check_at || null,
+        cookies_updated_at: data.cookies_updated_at || null
       };
       trackedAccounts = Array.isArray(data.accounts) ? data.accounts.map(a =>
         typeof a === 'string' ? { username: a, enabled: true } : { username: a.username, enabled: a.enabled !== false }
@@ -1025,6 +1042,11 @@
       const metaParts = [];
       if (liveStatus?.last_check_at) {
         metaParts.push(`<span>آخر فحص: <strong>${formatRelative(liveStatus.last_check_at)}</strong></span>`);
+      }
+      if (liveStatus?.sessionid_days_left !== null && liveStatus?.sessionid_days_left !== undefined) {
+        const d = Number(liveStatus.sessionid_days_left);
+        const col = d <= 7 ? 'var(--danger)' : (d <= 21 ? 'var(--warning)' : 'var(--success)');
+        metaParts.push(`<span style="color:${col};font-weight:600;">صلاحية الكوكيز: ${d > 0 ? `${d} يوم` : 'منتهية'}</span>`);
       }
       if (activeRun) {
         metaParts.push(`<a href="${activeRun.html_url}" target="_blank" rel="noopener" style="color:var(--info);font-weight:600;text-decoration:none;">تشغيلة #${activeRun.run_number} نشطة ↗</a>`);
@@ -1675,11 +1697,135 @@
       saveConfig(); applyTheme();
     });
 
+    function updateCookieHealthBadge() {
+      const badge = document.getElementById('cookieHealthBadge');
+      if (!badge) return;
+      const days = liveStatus?.sessionid_days_left;
+      const src = liveStatus?.cookies_source;
+      const srcLabel = src === 'hf_dataset' ? 'من الموقع' : (src === 'github_secret' ? 'من GitHub Secret' : '');
+      if (days === null || days === undefined) {
+        badge.className = 'pill pill-muted';
+        badge.textContent = src === 'none' ? 'لا توجد كوكيز' : 'بانتظار القراءة';
+      } else if (days <= 0) {
+        badge.className = 'pill pill-failed';
+        badge.textContent = `منتهية الصلاحية ${srcLabel ? `(${srcLabel})` : ''}`;
+      } else if (days <= 7) {
+        badge.className = 'pill pill-queued';
+        badge.textContent = `⚠ متبقٍ ${days} يوم ${srcLabel ? `(${srcLabel})` : ''}`;
+      } else {
+        badge.className = 'pill pill-success';
+        badge.textContent = `✓ صالحة (${days} يوم) ${srcLabel ? `• ${srcLabel}` : ''}`;
+      }
+    }
+
+    function previewCookiesInput(text) {
+      const el = document.getElementById('cookieParsedPreview');
+      const lines = (text || '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+      if (!lines.length) {
+        el.innerHTML = 'تُحفظ الكوكيز بشكل خاص داخل <code>cookies.txt</code> في Hugging Face Dataset (لا تُحفظ في متصفحك ولا في المستودع العام)، ويعتمدها المراقب تلقائياً في الجولة التالية دون تعديل GitHub Secrets.';
+        return;
+      }
+      let sessionDays = null;
+      let hasSession = false;
+      for (const line of lines) {
+        const parts = line.split('\t');
+        if (parts.length >= 7 && (parts[5] === 'sessionid' || parts[5] === 'sessionid_ss')) {
+          hasSession = true;
+          const ts = parseInt(parts[4], 10);
+          if (ts > 0) sessionDays = Math.floor((ts * 1000 - Date.now()) / 86400000);
+        }
+      }
+      if (!hasSession) {
+        el.innerHTML = `<span style="color:var(--warning);">تم اكتشاف ${lines.length} سطر كوكيز لكن لم يُعثر على <code>sessionid</code> — تأكد أنك صدّرتها بصيغة Netscape وأنت مسجّل دخول.</span>`;
+      } else if (sessionDays !== null) {
+        const color = sessionDays <= 7 ? 'var(--danger)' : (sessionDays <= 21 ? 'var(--warning)' : 'var(--success)');
+        el.innerHTML = `<span style="color:${color};font-weight:600;">تم اكتشاف ${lines.length} كوكي • sessionid صالح لمدة ${sessionDays} يوم تقريباً.</span>`;
+      } else {
+        el.innerHTML = `<span style="color:var(--success);font-weight:600;">تم اكتشاف ${lines.length} كوكي (تتضمن sessionid) وجاهزة للحفظ.</span>`;
+      }
+    }
+
+    async function saveCookiesToHf() {
+      if (!config.hfToken) {
+        showToast('أضف Hugging Face Write Token أولاً واحفظ الإعدادات', 'warning');
+        return;
+      }
+      const textarea = document.getElementById('cfgCookiesText');
+      let raw = textarea.value.trim();
+      if (!raw) {
+        showToast('الصق الكوكيز أو ارفع ملف cookies.txt أولاً', 'warning');
+        return;
+      }
+      raw = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      if (!raw.startsWith('# Netscape HTTP Cookie File')) {
+        raw = '# Netscape HTTP Cookie File\n' + raw;
+      }
+      const dataLines = raw.split('\n').filter(l => l.trim() && !l.trim().startsWith('#'));
+      if (dataLines.length === 0) {
+        showToast('الملف لا يحتوي على أي أسطر كوكيز صالحة', 'error');
+        return;
+      }
+      const okConfirm = await openConfirmModal({
+        title: 'حفظ كوكيز TikTok الجديدة',
+        message: `سيتم حفظ ${dataLines.length} كوكي بشكل خاص ومشفّر النقل داخل cookies.txt في مستودع Hugging Face الخاص بك (وليس في GitHub العام).`,
+        note: 'سيقوم المراقب بتحميل الكوكيز الجديدة تلقائياً في الجولة القادمة خلال ~2 دقيقة بدون تعديل GitHub Secrets.',
+        icon: '🍪',
+        iconType: 'info',
+        confirmText: 'حفظ الكوكيز الآن',
+        confirmClass: 'btn-primary'
+      });
+      if (!okConfirm) return;
+
+      const btn = document.getElementById('saveCookiesBtn');
+      btn.disabled = true;
+      try {
+        const nowIso = new Date().toISOString();
+        const nextMeta = { ...hfConfigMeta, cookies_updated_at: nowIso, force_check_at: nowIso };
+        const cfgObj = { accounts: trackedAccounts, ...nextMeta, updated_at: nowIso };
+        const cookiesB64 = utf8ToBase64(raw + '\n');
+        const cfgB64 = utf8ToBase64(JSON.stringify(cfgObj, null, 2));
+
+        const ndjson = [
+          JSON.stringify({ key: 'header', value: { summary: 'Update TikTok cookies.txt from dashboard' } }),
+          JSON.stringify({ key: 'file', value: { content: cookiesB64, path: 'cookies.txt', encoding: 'base64' } }),
+          JSON.stringify({ key: 'file', value: { content: cfgB64, path: 'config.json', encoding: 'base64' } })
+        ].join('\n');
+
+        const resp = await fetch(`https://huggingface.co/api/datasets/${config.hfRepo}/commit/main`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${config.hfToken}`,
+            'Content-Type': 'application/x-ndjson'
+          },
+          body: ndjson
+        });
+
+        if (resp.status === 401 || resp.status === 403) {
+          showToast('يلزم Hugging Face Token بصلاحية Write لحفظ الكوكيز', 'error');
+          return;
+        }
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+        hfConfigMeta = nextMeta;
+        textarea.value = '';
+        previewCookiesInput('');
+        showToast('تم حفظ كوكيز TikTok بنجاح وسيعتمدها المراقب فوراً!', 'success', 4500);
+        setTimeout(() => refreshAll(false), 4000);
+      } catch (e) {
+        showToast(`تعذّر حفظ الكوكيز: ${e.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     function openSettings() {
       document.getElementById('cfgHfToken').value = config.hfToken || '';
       document.getElementById('cfgGhToken').value = config.ghToken || '';
       document.getElementById('cfgHfRepo').value = config.hfRepo;
       document.getElementById('cfgHfFolder').value = config.hfFolder;
+      document.getElementById('cfgCookiesText').value = '';
+      previewCookiesInput('');
+      updateCookieHealthBadge();
       openModal('settingsModal');
     }
     document.getElementById('settingsBtn').addEventListener('click', openSettings);
@@ -1737,6 +1883,17 @@
 
     document.getElementById('confirmOkBtn').addEventListener('click', () => closeConfirmModal(true));
     document.getElementById('confirmCancelBtn').addEventListener('click', () => closeConfirmModal(false));
+    document.getElementById('saveCookiesBtn').addEventListener('click', saveCookiesToHf);
+    document.getElementById('cfgCookiesText').addEventListener('input', (e) => previewCookiesInput(e.target.value));
+    document.getElementById('cookiesFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      document.getElementById('cfgCookiesText').value = text;
+      previewCookiesInput(text);
+      e.target.value = '';
+      showToast(`تمت قراءة ${file.name} — اضغط «حفظ الكوكيز الآن»`, 'info');
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeModal('settingsModal'); closePreview(); closeConfirmModal(false); }

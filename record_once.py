@@ -89,6 +89,7 @@ run_status = {
     "check_interval": CHECK_INTERVAL,
     "max_watch_seconds": MAX_WATCH_SECONDS,
     "max_job_minutes": MAX_JOB_MINUTES,
+    "supports_graceful_stop": True,
     "run_id": GITHUB_RUN_ID or None,
     "run_number": GITHUB_RUN_NUMBER or None,
     "run_url": GITHUB_RUN_URL,

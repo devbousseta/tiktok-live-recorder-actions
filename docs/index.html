@@ -341,14 +341,42 @@
     .form-hint a { color: var(--primary-hover); }
     video#previewVideo { width: 100%; max-height: 65vh; border-radius: 12px; background: #000; }
 
-    /* Toast */
-    .toast-wrap { position: fixed; bottom: 20px; left: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
-    .toast {
-      background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border-strong);
-      padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
-      box-shadow: var(--shadow); animation: slideUp 0.2s ease;
+    /* Custom Confirm Modal */
+    .confirm-modal { max-width: 440px; text-align: center; padding: 26px 24px 22px; }
+    .confirm-icon {
+      width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 14px;
+      display: grid; place-items: center; font-size: 1.55rem;
     }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .confirm-icon.danger { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.28); }
+    .confirm-icon.warning { background: var(--warning-soft); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.30); }
+    .confirm-icon.info { background: var(--info-soft); color: var(--info); border: 1px solid rgba(56, 189, 248, 0.28); }
+    .confirm-title { font-size: 1.12rem; font-weight: 700; margin-bottom: 8px; }
+    .confirm-message { font-size: 0.9rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 14px; }
+    .confirm-note {
+      font-size: 0.8rem; color: var(--warning); background: var(--warning-soft);
+      border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 11px;
+      padding: 10px 12px; margin-bottom: 16px; text-align: right; line-height: 1.55;
+    }
+    .confirm-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .confirm-actions .btn { min-width: 120px; padding: 9px 18px; }
+
+    /* Toast */
+    .toast-wrap { position: fixed; bottom: 20px; left: 20px; z-index: 200; display: flex; flex-direction: column; gap: 9px; max-width: min(380px, calc(100vw - 36px)); }
+    .toast {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: var(--bg-elevated); color: var(--text);
+      border: 1px solid var(--border-strong); border-right: 4px solid var(--primary);
+      padding: 12px 15px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
+      box-shadow: var(--shadow); backdrop-filter: blur(16px);
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      line-height: 1.5;
+    }
+    .toast.success { border-right-color: var(--success); }
+    .toast.warning { border-right-color: var(--warning); }
+    .toast.error { border-right-color: var(--danger); }
+    .toast.info { border-right-color: var(--info); }
+    .toast-icon { font-size: 1rem; line-height: 1.4; flex-shrink: 0; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
     .footer { text-align: center; color: var(--text-dim); font-size: 0.78rem; margin-top: 10px; }
     .footer a { color: var(--text-muted); text-decoration: none; }
@@ -625,6 +653,20 @@
     </div>
   </div>
 
+  <!-- Custom Confirm Modal -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal confirm-modal">
+      <div id="confirmIcon" class="confirm-icon danger">⏹</div>
+      <div id="confirmTitle" class="confirm-title">تأكيد الإجراء</div>
+      <div id="confirmMessage" class="confirm-message"></div>
+      <div id="confirmNote" class="confirm-note hidden"></div>
+      <div class="confirm-actions">
+        <button id="confirmOkBtn" class="btn btn-danger">تأكيد</button>
+        <button id="confirmCancelBtn" class="btn">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastWrap" class="toast-wrap"></div>
 
   <script>
@@ -664,13 +706,69 @@
     function saveConfig() { localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); }
     function applyTheme() { document.documentElement.setAttribute('data-theme', config.theme || 'dark'); }
 
-    function showToast(msg, ms = 3400) {
+    let confirmResolver = null;
+
+    function showToast(msg, type = 'info', ms = 3800) {
+      // Allow backward-compatible call showToast(msg, 4500)
+      if (typeof type === 'number') { ms = type; type = 'info'; }
+      const icons = { success: '✓', warning: '⚠', error: '✕', info: 'ℹ' };
       const wrap = document.getElementById('toastWrap');
       const el = document.createElement('div');
-      el.className = 'toast';
-      el.textContent = msg;
+      el.className = `toast ${type}`;
+      el.innerHTML = `<span class="toast-icon">${icons[type] || 'ℹ'}</span><span>${escapeHtml(msg)}</span>`;
       wrap.appendChild(el);
-      setTimeout(() => el.remove(), ms);
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.2s, transform 0.2s';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 220);
+      }, ms);
+    }
+
+    function openConfirmModal({ title, message, note = '', icon = '⏹', iconType = 'danger', confirmText = 'تأكيد', confirmClass = 'btn-danger', cancelText = 'إلغاء' }) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const iconEl = document.getElementById('confirmIcon');
+      iconEl.textContent = icon;
+      iconEl.className = `confirm-icon ${iconType}`;
+      const noteEl = document.getElementById('confirmNote');
+      if (note) {
+        noteEl.textContent = note;
+        noteEl.classList.remove('hidden');
+      } else {
+        noteEl.classList.add('hidden');
+      }
+      const okBtn = document.getElementById('confirmOkBtn');
+      okBtn.textContent = confirmText;
+      okBtn.className = `btn ${confirmClass}`;
+      document.getElementById('confirmCancelBtn').textContent = cancelText;
+      openModal('confirmModal');
+      return new Promise((resolve) => { confirmResolver = resolve; });
+    }
+
+    function closeConfirmModal(result) {
+      closeModal('confirmModal');
+      if (confirmResolver) {
+        const fn = confirmResolver;
+        confirmResolver = null;
+        fn(result);
+      }
+    }
+
+    function isStopPendingFor(username, recordingStartedAt) {
+      if (!recordingStartedAt) return false;
+      const recStart = new Date(recordingStartedAt).getTime();
+      if (isNaN(recStart)) return false;
+      const stopAll = hfConfigMeta?.stop_all_at ? new Date(hfConfigMeta.stop_all_at).getTime() : 0;
+      if (stopAll >= recStart) return true;
+      const reqMap = hfConfigMeta?.stop_requests || {};
+      for (const [k, val] of Object.entries(reqMap)) {
+        if (k.toLowerCase() === String(username || '').toLowerCase()) {
+          const ts = new Date(val).getTime();
+          if (!isNaN(ts) && ts >= recStart) return true;
+        }
+      }
+      return false;
     }
 
     function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -968,12 +1066,13 @@
             ? Math.max(0, Math.floor((Date.now() - new Date(s.recording_started_at).getTime()) / 1000))
             : (s.elapsed_seconds || 0);
           const pct = Math.min(100, (sElapsed / maxSec) * 100);
-          const isStopping = s.status_detail === 'stopping_and_saving';
+          const isLegacyRun = liveStatus && liveStatus.supports_graceful_stop !== true && Number(liveStatus.run_number || 0) <= 5;
+          const isStopping = s.status_detail === 'stopping_and_saving' || (!isLegacyRun && isStopPendingFor(s.username, s.recording_started_at));
           return `
             <div class="active-stream-card">
               <div class="active-stream-head">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span class="pill ${isStopping ? 'pill-queued' : (isRec ? 'pill-failed' : 'pill-running')}">${isStopping ? '⏹ جاري الإيقاف والحفظ...' : (isRec ? '● تسجيل حي' : '↑ جاري الرفع')}</span>
+                  <span class="pill ${isStopping ? 'pill-queued' : (isRec ? 'pill-failed' : 'pill-running')}">${isStopping ? '⏹ تم طلب الإيقاف والحفظ...' : (isRec ? '● تسجيل حي' : '↑ جاري الرفع')}</span>
                   <strong class="ltr">@${escapeHtml(s.username || '—')}</strong>
                   <span style="font-size:0.78rem;color:var(--text-dim);" class="ltr">${escapeHtml(s.current_file || '')}</span>
                 </div>
@@ -989,6 +1088,7 @@
                 <span>الحجم: <strong>${formatBytes(s.file_size_bytes || 0)}</strong></span>
                 <span>المعدل: <strong>${s.bitrate_mb_per_min ? `${s.bitrate_mb_per_min} MB/min` : 'جاري الحساب...'}</strong></span>
                 <span>النسبة من حد الجلسة: <strong>${pct.toFixed(1)}%</strong></span>
+                ${isLegacyRun ? `<span style="color:var(--warning);">تشغيلة سابقة (Run #${liveStatus.run_number}): تُحفظ تلقائياً فور انتهاء البث</span>` : ''}
               </div>
             </div>`;
         }).join('');
@@ -1193,7 +1293,15 @@
     }
 
     async function removeAccount(username) {
-      if (!confirm(`هل تريد حذف @${username} من قائمة المراقبة؟ (الفيديوهات المسجلة سابقاً لن تُحذف)`)) return;
+      const okConfirm = await openConfirmModal({
+        title: `حذف الحساب @${username}`,
+        message: 'سيتم إزالة الحساب من قائمة المراقبة التلقائية. الفيديوهات المسجلة سابقاً ستبقى محفوظة في Dataset ولن تُحذف.',
+        icon: '🗑',
+        iconType: 'danger',
+        confirmText: 'نعم، حذف الحساب',
+        confirmClass: 'btn-danger'
+      });
+      if (!okConfirm) return;
       const next = trackedAccounts.filter(a => a.username.toLowerCase() !== username.toLowerCase());
       await saveHfConfig(next, `تم حذف @${username} من القائمة`);
     }
@@ -1377,7 +1485,33 @@
     }
 
     async function stopRecordingAccount(username) {
-      if (!confirm(`هل تريد إيقاف تسجيل @${username} الآن؟\nسيتم إنهاء التسجيل بلطف وحفظ ورفع كل ما تم تسجيله حتى هذه اللحظة إلى Hugging Face Dataset.`)) return;
+      const isLegacyRun = liveStatus && liveStatus.supports_graceful_stop !== true && Number(liveStatus.run_number || 0) <= 5;
+      if (isLegacyRun) {
+        const forceCancel = await openConfirmModal({
+          title: `التشغيلة #${liveStatus.run_number} قديمة`,
+          message: `تشغيلة تسجيل @${username} الحالية بدأت قبل إضافة ميزة «الإيقاف مع الحفظ»، لذلك لا يمكن إيقافها بلطف مع رفع الفيديو من هنا.`,
+          note: '⚠️ إذا أردت الاحتفاظ بالفيديو الحالي (تم تسجيله فعلياً)، اضغط «تركه يكتمل» وسيُرفع تلقائياً عند انتهاء البث. الإلغاء القسري قد يضيع الفيديو المسجّل في هذه الجلسة. ابتداءً من التشغيلة القادمة سيعمل الإيقاف مع الحفظ تلقائياً خلال ~15 ثانية.',
+          icon: '⚠',
+          iconType: 'warning',
+          confirmText: 'إلغاء قسري على GitHub',
+          confirmClass: 'btn-danger',
+          cancelText: 'تركه يكتمل ويُحفظ'
+        });
+        if (forceCancel) await forceCancelActiveRun();
+        return;
+      }
+
+      const okConfirm = await openConfirmModal({
+        title: `إيقاف وحفظ تسجيل @${username}`,
+        message: 'سيتم إنهاء التسجيل بلطف وحفظ ورفع كل ما تم تسجيله حتى هذه اللحظة إلى Hugging Face Dataset.',
+        note: '⏱ تستغرق عملية الإيقاف وبداية الرفع حوالي 15 إلى 30 ثانية.',
+        icon: '⏹',
+        iconType: 'danger',
+        confirmText: 'إيقاف وحفظ الآن',
+        confirmClass: 'btn-danger'
+      });
+      if (!okConfirm) return;
+
       const nowIso = new Date().toISOString();
       const nextStops = { ...(hfConfigMeta.stop_requests || {}), [username]: nowIso };
       const ok = await saveHfConfig(
@@ -1385,18 +1519,85 @@
         `تم إرسال أمر إيقاف وحفظ تسجيل @${username} — سيتم الرفع خلال ~15–30 ثانية`,
         { stop_requests: nextStops }
       );
-      if (ok) setTimeout(() => refreshAll(false), 5000);
+      if (ok) {
+        renderHero();
+        renderAccounts();
+        setTimeout(() => refreshAll(false), 5000);
+      }
     }
 
     async function stopAllRecordings() {
-      if (!confirm('هل تريد إيقاف جميع التسجيلات النشطة الآن؟\nسيتم حفظ ورفع كل ما تم تسجيله سابقاً إلى Hugging Face Dataset قبل الإغلاق.')) return;
+      const isLegacyRun = liveStatus && liveStatus.supports_graceful_stop !== true && Number(liveStatus.run_number || 0) <= 5;
+      if (isLegacyRun) {
+        const forceCancel = await openConfirmModal({
+          title: `التشغيلة #${liveStatus.run_number} قديمة`,
+          message: 'هذه التشغيلة بدأت قبل تفعيل ميزة «الإيقاف مع الحفظ»، ولا تستجيب لأمر الإيقاف اللطيف.',
+          note: '⚠️ يُنصح بالضغط على «تركه يكتمل» لحفظ الفيديو تلقائياً عند انتهاء البث. ميزة الإيقاف مع الحفظ ستعمل بالكامل من التشغيلة القادمة.',
+          icon: '⚠',
+          iconType: 'warning',
+          confirmText: 'إلغاء قسري على GitHub',
+          confirmClass: 'btn-danger',
+          cancelText: 'تركه يكتمل ويُحفظ'
+        });
+        if (forceCancel) await forceCancelActiveRun();
+        return;
+      }
+
+      const okConfirm = await openConfirmModal({
+        title: 'إيقاف وحفظ جميع التسجيلات',
+        message: 'سيتم إنهاء جميع التسجيلات النشطة بلطف ورفع كل ما سُجّل إلى Hugging Face Dataset قبل الإغلاق.',
+        note: '⏱ تستغرق عملية الإيقاف وبداية الرفع حوالي 15 إلى 30 ثانية.',
+        icon: '⏹',
+        iconType: 'danger',
+        confirmText: 'إيقاف وحفظ الكل',
+        confirmClass: 'btn-danger'
+      });
+      if (!okConfirm) return;
+
       const nowIso = new Date().toISOString();
       const ok = await saveHfConfig(
         trackedAccounts,
-        'تم إرسال أمر إيقاف وحفظ لجميع التسجيلات النشطة — سيتم الرفع خلال ~15–30 ثانية',
+        'تم إرسال أمر إيقاف وحفظ لجميع التسجيلات النشطة',
         { stop_all_at: nowIso }
       );
-      if (ok) setTimeout(() => refreshAll(false), 5000);
+      if (ok) {
+        renderHero();
+        renderAccounts();
+        setTimeout(() => refreshAll(false), 5000);
+      }
+    }
+
+    async function forceCancelActiveRun() {
+      if (!config.ghToken) {
+        showToast('أضف GitHub Token من الإعدادات لتنفيذ الإلغاء القسري', 'warning');
+        openModal('settingsModal');
+        return;
+      }
+      const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
+      if (!activeRun) {
+        showToast('لا توجد تشغيلة نشطة حالياً', 'info');
+        return;
+      }
+      try {
+        const resp = await fetch(
+          `https://api.github.com/repos/${config.ghRepo}/actions/runs/${activeRun.id}/cancel`,
+          {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${config.ghToken}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          }
+        );
+        if (resp.status === 202) {
+          showToast(`تم إرسال أمر الإلغاء القسري للتشغيلة #${activeRun.run_number}`, 'warning');
+          setTimeout(() => refreshAll(false), 4000);
+        } else {
+          showToast(`تعذّر الإلغاء (HTTP ${resp.status})`, 'error');
+        }
+      } catch {
+        showToast('خطأ أثناء الاتصال بـ GitHub', 'error');
+      }
     }
 
     async function triggerWorkflowNow(targetAccount = null) {
@@ -1534,8 +1735,11 @@
       copyText(allVideos.map(v => getVideoUrl(v.path, true)).join('\n'), `تم نسخ ${allVideos.length} رابط`);
     });
 
+    document.getElementById('confirmOkBtn').addEventListener('click', () => closeConfirmModal(true));
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => closeConfirmModal(false));
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeModal('settingsModal'); closePreview(); }
+      if (e.key === 'Escape') { closeModal('settingsModal'); closePreview(); closeConfirmModal(false); }
       if ((e.key === 'r' || e.key === 'R') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
         refreshAll(true);
       }
@@ -1543,7 +1747,11 @@
 
     document.querySelectorAll('.modal-backdrop').forEach(b => {
       b.addEventListener('click', (e) => {
-        if (e.target === b) { if (b.id === 'previewModal') closePreview(); else closeModal(b.id); }
+        if (e.target === b) {
+          if (b.id === 'previewModal') closePreview();
+          else if (b.id === 'confirmModal') closeConfirmModal(false);
+          else closeModal(b.id);
+        }
       });
     });
 

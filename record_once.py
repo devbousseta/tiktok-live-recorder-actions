@@ -51,6 +51,7 @@ except ValueError:
     MAX_WATCH_SECONDS = 480
 
 CONFIG_FILE_IN_REPO = "config.json"
+COOKIES_FILE_IN_REPO = "cookies.txt"
 STATUS_FILE_IN_REPO = "status.json"
 CONTROL_POLL_SECONDS = 15
 STATUS_HEARTBEAT_SECONDS = 45
@@ -75,6 +76,7 @@ recording_threads: dict[str, threading.Thread] = {}
 manual_stop_accounts: set[str] = set()
 interrupted = False
 last_force_check_seen: Optional[str] = None
+last_cookies_updated_seen: Optional[str] = None
 
 hf_api: Optional[HfApi] = HfApi(token=HF_TOKEN) if HF_TOKEN else None
 
@@ -111,6 +113,10 @@ run_status = {
     "last_recording_duration_s": None,
     "last_recording_size_mb": None,
     "last_error": None,
+    "cookies_source": None,
+    "cookies_count": 0,
+    "sessionid_expires_at": None,
+    "sessionid_days_left": None,
 }
 
 
@@ -373,11 +379,67 @@ signal.signal(signal.SIGTERM, handle_signal)
 signal.signal(signal.SIGINT, handle_signal)
 
 
+def fetch_hf_cookies_text() -> Optional[str]:
+    """Fetch cookies.txt from private HF Dataset if uploaded from the dashboard."""
+    if not HF_TOKEN or not HF_REPO_ID:
+        return None
+    try:
+        url = f"https://huggingface.co/datasets/{HF_REPO_ID}/resolve/main/{COOKIES_FILE_IN_REPO}?t={time.time()}"
+        resp = requests.get(url, headers={"Authorization": f"Bearer {HF_TOKEN}"}, timeout=15)
+        if resp.status_code == 200 and resp.text.strip():
+            return resp.text
+    except Exception as exc:
+        logger.debug("Could not fetch cookies.txt from HF Dataset (%s)", exc)
+    return None
+
+
+def parse_cookies_metadata(raw_text: str) -> dict:
+    """Extract ONLY non-sensitive metadata (count & sessionid expiry) from Netscape cookies."""
+    count = 0
+    session_exp_ts = None
+    for line in raw_text.splitlines():
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        parts = s.split("\t")
+        count += 1
+        if len(parts) >= 7 and parts[5] in ("sessionid", "sessionid_ss"):
+            try:
+                ts = int(parts[4])
+                if ts > 0:
+                    session_exp_ts = ts
+            except ValueError:
+                pass
+    expires_at = None
+    days_left = None
+    if session_exp_ts:
+        dt = datetime.fromtimestamp(session_exp_ts, tz=timezone.utc)
+        expires_at = dt.isoformat()
+        days_left = (dt - datetime.now(timezone.utc)).days
+    return {
+        "cookies_count": count,
+        "sessionid_expires_at": expires_at,
+        "sessionid_days_left": days_left,
+    }
+
+
 def write_cookies_file() -> int:
-    """Write Netscape-format TIKTOK_COOKIES env var to /tmp/cookies.txt."""
-    raw = TIKTOK_COOKIES.strip()
+    """Load cookies from private HF Dataset cookies.txt (preferred) or TIKTOK_COOKIES secret."""
+    hf_raw = fetch_hf_cookies_text()
+    if hf_raw:
+        raw = hf_raw.strip()
+        source = "hf_dataset"
+    else:
+        raw = TIKTOK_COOKIES.strip()
+        source = "github_secret" if raw else "none"
+
     if not raw:
-        logger.warning("TIKTOK_COOKIES is empty; proceeding without authentication cookies.")
+        logger.warning("No TikTok cookies found in HF Dataset or TIKTOK_COOKIES secret.")
+        with status_lock:
+            run_status["cookies_source"] = "none"
+            run_status["cookies_count"] = 0
+            run_status["sessionid_expires_at"] = None
+            run_status["sessionid_days_left"] = None
         return 0
 
     if "\\n" in raw and "\n" not in raw:
@@ -390,12 +452,21 @@ def write_cookies_file() -> int:
     COOKIES_PATH.parent.mkdir(parents=True, exist_ok=True)
     COOKIES_PATH.write_text(raw + "\n", encoding="utf-8")
 
-    count = sum(
-        1 for line in raw.splitlines()
-        if line.strip() and not line.strip().startswith("#")
+    meta = parse_cookies_metadata(raw)
+    with status_lock:
+        run_status["cookies_source"] = source
+        run_status["cookies_count"] = meta["cookies_count"]
+        run_status["sessionid_expires_at"] = meta["sessionid_expires_at"]
+        run_status["sessionid_days_left"] = meta["sessionid_days_left"]
+
+    logger.info(
+        "Saved %d cookies to %s (source=%s, sessionid_days_left=%s)",
+        meta["cookies_count"],
+        COOKIES_PATH,
+        source,
+        meta["sessionid_days_left"],
     )
-    logger.info("Saved %d cookies to %s", count, COOKIES_PATH)
-    return count
+    return meta["cookies_count"]
 
 
 def build_requests_session() -> requests.Session:
@@ -877,7 +948,7 @@ def active_recording_count() -> int:
 
 
 def main() -> int:
-    global last_force_check_seen
+    global last_force_check_seen, last_cookies_updated_seen
     logger.info(
         "Starting multi-account monitor | interval=~%ds | window=%ds | max_concurrent=%d | target=%s/%s",
         CHECK_INTERVAL,
@@ -897,8 +968,16 @@ def main() -> int:
         while not stop_event.is_set():
             check_round += 1
             cfg_raw = fetch_config_raw()
-            if cfg_raw and cfg_raw.get("force_check_at"):
-                last_force_check_seen = cfg_raw.get("force_check_at")
+            if cfg_raw:
+                if cfg_raw.get("force_check_at"):
+                    last_force_check_seen = cfg_raw.get("force_check_at")
+                c_upd = cfg_raw.get("cookies_updated_at")
+                if c_upd and c_upd != last_cookies_updated_seen:
+                    if last_cookies_updated_seen is not None:
+                        logger.info("New cookies_updated_at detected (%s); reloading cookies...", c_upd)
+                        write_cookies_file()
+                        session = build_requests_session()
+                    last_cookies_updated_seen = c_upd
             accounts_cfg = load_tracked_accounts(cfg_raw)
             if not accounts_cfg:
                 logger.error("No TikTok accounts configured (config.json empty and TIKTOK_USERNAME unset).")

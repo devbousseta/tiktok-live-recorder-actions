@@ -587,11 +587,11 @@ def pick_best_stream_url(live_room: dict) -> Optional[str]:
     return None
 
 
-def check_is_live(session: requests.Session, username: str) -> tuple[bool, str, bool, Optional[str]]:
+def check_is_live(session: requests.Session, username: str) -> tuple[bool, str, bool, Optional[str], Optional[str]]:
     """
     Check live status via TikTok's official JSON API first (api-live/user/room),
     falling back to the HTML /live page if needed.
-    Returns (is_live, reason, should_backoff, direct_stream_url).
+    Returns (is_live, reason, should_backoff, direct_stream_url, room_id).
     """
     api_url = f"https://www.tiktok.com/api-live/user/room/?aid=1988&sourceType=54&uniqueId={username}"
     try:
@@ -604,7 +604,7 @@ def check_is_live(session: requests.Session, username: str) -> tuple[bool, str, 
             },
         )
         if api_resp.status_code in (403, 429):
-            return False, f"rate_limited_or_blocked (HTTP {api_resp.status_code})", True, None
+            return False, f"rate_limited_or_blocked (HTTP {api_resp.status_code})", True, None, None
         if api_resp.status_code == 200 and api_resp.text.strip().startswith("{"):
             payload = api_resp.json()
             data = payload.get("data") or {}
@@ -616,23 +616,23 @@ def check_is_live(session: requests.Session, username: str) -> tuple[bool, str, 
             if room_status is not None:
                 is_live = int(room_status) == 2
                 stream_url = pick_best_stream_url(live_room) if is_live else None
-                room_id = user_info.get("roomId") or live_room.get("roomId") or ""
+                room_id = str(user_info.get("roomId") or live_room.get("roomId") or "").strip() or None
                 reason = f"api_live status={room_status}" + (f" room={room_id}" if is_live and room_id else "")
-                return is_live, reason, False, stream_url
+                return is_live, reason, False, stream_url, (room_id if is_live else None)
     except Exception as exc:
         logger.warning("[@%s] api-live check failed (%s); falling back to HTML check.", username, exc)
 
     live_url = f"https://www.tiktok.com/@{username}/live"
     resp = session.get(live_url, timeout=30, allow_redirects=True)
     if resp.status_code in (403, 429):
-        return False, f"rate_limited_or_blocked (HTTP {resp.status_code})", True, None
+        return False, f"rate_limited_or_blocked (HTTP {resp.status_code})", True, None, None
     resp.raise_for_status()
     if "SlardarWAF" in resp.text and "SIGI_STATE" not in resp.text:
-        return False, "waf_challenge_on_html", False, None
+        return False, "waf_challenge_on_html", False, None, None
     is_live, reason = extract_live_status(resp.text)
     if reason == "challenge_page_detected":
-        return False, reason, True, None
-    return is_live, reason, False, None
+        return False, reason, True, None, None
+    return is_live, reason, False, None, None
 
 
 def remux_to_mp4_copy(source_path: Path, target_path: Path) -> Path:
@@ -685,7 +685,51 @@ def free_disk_mb() -> float:
     return shutil.disk_usage(str(RECORDINGS_DIR)).free / (1024 * 1024)
 
 
-def upload_and_cleanup(username: str, file_path: Path, duration_s: int, date_folder: Optional[str] = None) -> bool:
+def resolve_room_folder_and_part(username: str, date_folder: str, room_id: Optional[str]) -> tuple[str, int]:
+    """
+    Find the target subfolder in HF Dataset and next sequential part number for the same live room_id.
+    Uses raw_videos/{username}/{YYYY-MM-DD}/live_{room_id}/ so split clips from one live stay together.
+    """
+    if not room_id:
+        return f"{HF_FOLDER}/{username}/{date_folder}", 1
+
+    clean_room = re.sub(r"[^0-9a-zA-Z_-]", "", str(room_id))
+    folder_prefix = f"{HF_FOLDER}/{username}/{date_folder}/live_{clean_room}"
+    if not HF_TOKEN or not HF_REPO_ID:
+        return folder_prefix, 1
+
+    try:
+        # Check if this room_id already started on an earlier date folder (e.g., crossed midnight UTC)
+        url = f"https://huggingface.co/api/datasets/{HF_REPO_ID}/tree/main/{HF_FOLDER}/{username}?recursive=true&t={time.time()}"
+        resp = requests.get(url, headers={"Authorization": f"Bearer {HF_TOKEN}"}, timeout=15)
+        if resp.status_code == 200:
+            items = resp.json()
+            matching = [
+                it.get("path", "") for it in (items if isinstance(items, list) else [])
+                if it.get("type") == "file" and f"/live_{clean_room}/" in it.get("path", "")
+            ]
+            if matching:
+                # Reuse existing room folder (keeps midnight-crossing parts in the same live folder!)
+                existing_folder = "/".join(matching[0].split("/")[:-1])
+                max_part = 0
+                for p in matching:
+                    m = re.search(r"_part(\d+)\.", p)
+                    if m:
+                        max_part = max(max_part, int(m.group(1)))
+                next_part = max(max_part, len(matching)) + 1
+                return existing_folder, next_part
+    except Exception as exc:
+        logger.debug("[@%s] Could not inspect existing room folder (%s)", username, exc)
+
+    return folder_prefix, 1
+
+
+def upload_and_cleanup(
+    username: str,
+    file_path: Path,
+    duration_s: int,
+    target_folder: Optional[str] = None,
+) -> bool:
     if hf_api is None or not HF_REPO_ID:
         logger.error("HF_TOKEN or HF_REPO_ID is missing; cannot upload %s", file_path.name)
         publish_status(
@@ -694,8 +738,8 @@ def upload_and_cleanup(username: str, file_path: Path, duration_s: int, date_fol
         )
         return False
 
-    folder_date = date_folder or datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    path_in_repo = f"{HF_FOLDER}/{username}/{folder_date}/{file_path.name}"
+    folder = target_folder or f"{HF_FOLDER}/{username}/{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
+    path_in_repo = f"{folder}/{file_path.name}"
     size_bytes = file_path.stat().st_size
     size_mb = round(size_bytes / (1024 * 1024), 2)
 
@@ -767,14 +811,20 @@ def upload_and_cleanup(username: str, file_path: Path, duration_s: int, date_fol
     return False
 
 
-def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = None) -> None:
+def record_and_upload_worker(
+    username: str,
+    direct_stream_url: Optional[str] = None,
+    room_id: Optional[str] = None,
+) -> None:
     """Thread worker: record one account's live stream, publish heartbeats, then upload & delete."""
     RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
     started_dt = datetime.now(timezone.utc)
     started_mono = time.monotonic()
     timestamp = started_dt.strftime("%Y%m%d_%H%M%S")
     date_folder = started_dt.strftime("%Y-%m-%d")
-    prefix = f"{username}_{timestamp}"
+    target_folder, part_num = resolve_room_folder_and_part(username, date_folder, room_id)
+    part_suffix = f"_part{part_num:02d}" if room_id else ""
+    prefix = f"{username}_{timestamp}{part_suffix}"
     output_path = RECORDINGS_DIR / f"{prefix}.mp4"
     live_url = f"https://www.tiktok.com/@{username}/live"
 
@@ -945,7 +995,7 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
 
     size_mb = recorded_file.stat().st_size / (1024 * 1024)
     logger.info("[@%s] Recording complete: %s (%.2f MB, %ds)", username, recorded_file.name, size_mb, duration_s)
-    upload_and_cleanup(username, recorded_file, duration_s, date_folder=date_folder)
+    upload_and_cleanup(username, recorded_file, duration_s, target_folder=target_folder)
     was_manual_stop = username in manual_stop_accounts
     manual_stop_accounts.discard(username)
 
@@ -964,19 +1014,18 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
             if stop_event.is_set():
                 break
             cfg = fetch_config_raw()
-            # Respect pause/delete or stop signal
             accs = load_tracked_accounts(cfg)
             still_enabled = any(a["username"].lower() == username.lower() and a["enabled"] for a in accs)
             if not still_enabled or should_stop_recording(cfg, username, started_dt):
                 break
             try:
-                is_live_again, reason, should_backoff, next_url = check_is_live(reconnect_session, username)
+                is_live_again, reason, should_backoff, next_url, next_room_id = check_is_live(reconnect_session, username)
                 logger.info("[@%s] Reconnect probe -> live=%s (%s)", username, is_live_again, reason)
                 if should_backoff:
                     break
                 if is_live_again:
                     logger.info("[@%s] Streamer reconnected within 60s! Resuming recording...", username)
-                    record_and_upload_worker(username, next_url)
+                    record_and_upload_worker(username, next_url, next_room_id or room_id)
                     return
             except Exception as exc:
                 logger.debug("[@%s] Reconnect probe failed: %s", username, exc)
@@ -1058,7 +1107,7 @@ def main() -> int:
 
                 now_dt = datetime.now(timezone.utc)
                 try:
-                    is_live, reason, should_backoff, direct_stream_url = check_is_live(session, uname)
+                    is_live, reason, should_backoff, direct_stream_url, live_room_id = check_is_live(session, uname)
                 except Exception as exc:
                     logger.error("[@%s] Round #%d check error: %s", uname, check_round, exc)
                     publish_status(
@@ -1122,7 +1171,7 @@ def main() -> int:
 
                     t = threading.Thread(
                         target=record_and_upload_worker,
-                        args=(uname, direct_stream_url),
+                        args=(uname, direct_stream_url, live_room_id),
                         name=f"rec-{uname}",
                         daemon=True,
                     )

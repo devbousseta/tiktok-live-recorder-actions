@@ -785,6 +785,10 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
         "--remux-video", "mp4",
         "--no-part",
         "--no-check-certificates",
+        "--socket-timeout", "60",
+        "--retries", "10",
+        "--fragment-retries", "10",
+        "--retry-sleep", "5",
     ]
     if COOKIES_PATH.exists():
         ytdlp_cmd.extend(["--cookies", str(COOKIES_PATH)])
@@ -899,6 +903,10 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
             raw_out = RECORDINGS_DIR / f"{prefix}_raw{raw_ext}"
             ff_cmd = [
                 "ffmpeg", "-y",
+                "-reconnect", "1",
+                "-reconnect_streamed", "1",
+                "-reconnect_delay_max", "10",
+                "-rw_timeout", "60000000",
                 "-headers", f"User-Agent: {USER_AGENT}\r\nReferer: https://www.tiktok.com/\r\n",
                 "-i", direct_stream_url,
                 "-c", "copy",
@@ -936,7 +944,36 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
     size_mb = recorded_file.stat().st_size / (1024 * 1024)
     logger.info("[@%s] Recording complete: %s (%.2f MB, %ds)", username, recorded_file.name, size_mb, duration_s)
     upload_and_cleanup(username, recorded_file, duration_s)
+    was_manual_stop = username in manual_stop_accounts
     manual_stop_accounts.discard(username)
+
+    # If the stream dropped on its own (not manually stopped), watch up to 60s
+    # so brief streamer internet disconnects resume recording immediately.
+    if not was_manual_stop and not interrupted and not stop_event.is_set():
+        logger.info("[@%s] Checking for up to 60s in case streamer reconnects...", username)
+        reconnect_session = build_requests_session()
+        re_deadline = time.monotonic() + 60
+        while time.monotonic() < re_deadline and not stop_event.is_set():
+            stop_event.wait(15)
+            if stop_event.is_set():
+                break
+            cfg = fetch_config_raw()
+            # Respect pause/delete or stop signal
+            accs = load_tracked_accounts(cfg)
+            still_enabled = any(a["username"].lower() == username.lower() and a["enabled"] for a in accs)
+            if not still_enabled or should_stop_recording(cfg, username, started_dt):
+                break
+            try:
+                is_live_again, reason, should_backoff, next_url = check_is_live(reconnect_session, username)
+                logger.info("[@%s] Reconnect probe -> live=%s (%s)", username, is_live_again, reason)
+                if should_backoff:
+                    break
+                if is_live_again:
+                    logger.info("[@%s] Streamer reconnected within 60s! Resuming recording...", username)
+                    record_and_upload_worker(username, next_url)
+                    return
+            except Exception as exc:
+                logger.debug("[@%s] Reconnect probe failed: %s", username, exc)
 
 
 def active_recording_count() -> int:

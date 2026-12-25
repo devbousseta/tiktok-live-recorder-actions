@@ -786,9 +786,9 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
         "--no-part",
         "--no-check-certificates",
         "--socket-timeout", "60",
-        "--retries", "10",
-        "--fragment-retries", "10",
-        "--retry-sleep", "5",
+        "--retries", "15",
+        "--fragment-retries", "15",
+        "--retry-sleep", "2",
     ]
     if COOKIES_PATH.exists():
         ytdlp_cmd.extend(["--cookies", str(COOKIES_PATH)])
@@ -905,7 +905,7 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
                 "ffmpeg", "-y",
                 "-reconnect", "1",
                 "-reconnect_streamed", "1",
-                "-reconnect_delay_max", "10",
+                "-reconnect_delay_max", "5",
                 "-rw_timeout", "60000000",
                 "-headers", f"User-Agent: {USER_AGENT}\r\nReferer: https://www.tiktok.com/\r\n",
                 "-i", direct_stream_url,
@@ -950,11 +950,15 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
     # If the stream dropped on its own (not manually stopped), watch up to 60s
     # so brief streamer internet disconnects resume recording immediately.
     if not was_manual_stop and not interrupted and not stop_event.is_set():
-        logger.info("[@%s] Checking for up to 60s in case streamer reconnects...", username)
+        logger.info("[@%s] Checking for up to 60s (fast backoff) in case streamer reconnects...", username)
         reconnect_session = build_requests_session()
         re_deadline = time.monotonic() + 60
+        probe_delays = [2, 3, 3, 4, 5, 5, 6, 8, 8, 8, 8]
+        probe_idx = 0
         while time.monotonic() < re_deadline and not stop_event.is_set():
-            stop_event.wait(15)
+            delay = probe_delays[min(probe_idx, len(probe_delays) - 1)]
+            probe_idx += 1
+            stop_event.wait(delay)
             if stop_event.is_set():
                 break
             cfg = fetch_config_raw()

@@ -545,6 +545,7 @@
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           <button id="downloadSelectedBtn" class="btn btn-success btn-sm hidden">تحميل المحدد (<span id="selectedCount">0</span>)</button>
+          <button id="deleteSelectedBtn" class="btn btn-danger btn-sm hidden">🗑 حذف المحدد (<span id="selectedDeleteCount">0</span>)</button>
           <button id="copyAllLinksBtn" class="btn btn-sm hidden">نسخ روابط الكل</button>
           <a id="datasetLink" class="btn btn-sm" href="https://huggingface.co/datasets/yassineF/tiktok_videos" target="_blank" rel="noopener">فتح Dataset ↗</a>
         </div>
@@ -707,7 +708,19 @@
     let ghRuns = [];
     let lastFetchTime = null;
     let refreshTimer = null;
+    let burstTimers = [];
     let isSavingConfig = false;
+    let ignoreStaleConfigUntil = 0;
+    let pendingDeletedPaths = new Map(); // path -> expiresAt ms
+
+    function cacheBust() {
+      return `_cb=${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function burstRefresh(delays = [3000, 7000, 13000, 22000, 35000]) {
+      burstTimers.forEach(id => clearTimeout(id));
+      burstTimers = delays.map(ms => setTimeout(() => refreshAll(false), ms));
+    }
 
     function loadConfig() {
       try {
@@ -870,7 +883,7 @@
     }
 
     async function fetchGitHubRuns() {
-      const url = `https://api.github.com/repos/${config.ghRepo}/actions/runs?per_page=10`;
+      const url = `https://api.github.com/repos/${config.ghRepo}/actions/runs?per_page=10&${cacheBust()}`;
       const headers = { 'Accept': 'application/vnd.github+json' };
       if (config.ghToken) headers['Authorization'] = `Bearer ${config.ghToken}`;
       const resp = await fetch(url, { headers, cache: 'no-store' });
@@ -881,7 +894,8 @@
 
     async function fetchHfConfig() {
       if (!config.hfToken) { trackedAccounts = []; return; }
-      const url = `https://huggingface.co/datasets/${config.hfRepo}/resolve/main/config.json?t=${Date.now()}`;
+      if (Date.now() < ignoreStaleConfigUntil) return; // keep fresh local optimistic state
+      const url = `https://huggingface.co/datasets/${config.hfRepo}/resolve/main/config.json?${cacheBust()}`;
       const resp = await fetch(url, {
         headers: { 'Authorization': `Bearer ${config.hfToken}` },
         cache: 'no-store'
@@ -943,10 +957,12 @@
         }
         trackedAccounts = nextAccounts;
         hfConfigMeta = mergedMeta;
+        ignoreStaleConfigUntil = Date.now() + 15000;
+        renderHero();
         renderAccounts();
         renderAccountFilterOptions();
         renderKpis();
-        if (successMsg) showToast(successMsg);
+        if (successMsg) showToast(successMsg, 'success');
         return true;
       } catch (e) {
         showToast(`تعذّر حفظ الإعدادات: ${e.message}`);
@@ -958,7 +974,7 @@
 
     async function fetchHfStatus() {
       if (!config.hfToken) { liveStatus = null; return; }
-      const url = `https://huggingface.co/datasets/${config.hfRepo}/resolve/main/status.json?t=${Date.now()}`;
+      const url = `https://huggingface.co/datasets/${config.hfRepo}/resolve/main/status.json?${cacheBust()}`;
       const resp = await fetch(url, {
         headers: { 'Authorization': `Bearer ${config.hfToken}` },
         cache: 'no-store'
@@ -971,7 +987,7 @@
     async function fetchHfVideos() {
       if (!config.hfToken) { allVideos = []; return; }
       const folder = config.hfFolder.replace(/^\/+|\/+$/g, '');
-      const url = `https://huggingface.co/api/datasets/${config.hfRepo}/tree/main/${encodeURIComponent(folder)}?t=${Date.now()}`;
+      const url = `https://huggingface.co/api/datasets/${config.hfRepo}/tree/main/${encodeURIComponent(folder)}?${cacheBust()}`;
       const resp = await fetch(url, {
         headers: { 'Authorization': `Bearer ${config.hfToken}` },
         cache: 'no-store'
@@ -979,8 +995,16 @@
       if (resp.status === 404) { allVideos = []; return; }
       if (!resp.ok) throw new Error(`HF Tree ${resp.status}`);
       const items = await resp.json();
+      const now = Date.now();
+      for (const [p, exp] of pendingDeletedPaths.entries()) {
+        if (exp <= now) pendingDeletedPaths.delete(p);
+      }
       allVideos = (Array.isArray(items) ? items : [])
-        .filter(item => item.type === 'file' && /\.(mp4|mkv|flv|ts|mov)$/i.test(item.path))
+        .filter(item =>
+          item.type === 'file' &&
+          /\.(mp4|mkv|flv|ts|mov)$/i.test(item.path) &&
+          !pendingDeletedPaths.has(item.path)
+        )
         .map(item => {
           const name = item.path.split('/').pop();
           const parsed = parseVideoMeta(name);
@@ -1308,8 +1332,8 @@
           }
         );
         if (resp.status === 204) {
-          showToast('بدأ تشغيل فحص فوري على GitHub Actions!');
-          setTimeout(() => refreshAll(false), 3500);
+          showToast('بدأ تشغيل فحص فوري على GitHub Actions!', 'success');
+          burstRefresh();
         }
       } catch {}
     }
@@ -1349,11 +1373,82 @@
     function updateSelectionUi() {
       const count = selectedPaths.size;
       document.getElementById('selectedCount').textContent = count;
+      document.getElementById('selectedDeleteCount').textContent = count;
       document.getElementById('downloadSelectedBtn').classList.toggle('hidden', count === 0);
+      document.getElementById('deleteSelectedBtn').classList.toggle('hidden', count === 0);
       document.getElementById('copyAllLinksBtn').classList.toggle('hidden', allVideos.length === 0);
       document.getElementById('selectAllBtn').classList.toggle('hidden', allVideos.length === 0);
       document.getElementById('selectAllBtn').textContent =
         count > 0 && count === allVideos.length ? 'إلغاء التحديد' : 'تحديد الكل';
+    }
+
+    async function deleteVideosFromHf(paths) {
+      if (!paths.length) return;
+      if (!config.hfToken) {
+        showToast('أضف Hugging Face Write Token أولاً من الإعدادات', 'warning');
+        openModal('settingsModal');
+        return;
+      }
+
+      const targets = allVideos.filter(v => paths.includes(v.path));
+      const totalBytes = targets.reduce((s, v) => s + v.sizeBytes, 0);
+      const isSingle = paths.length === 1;
+      const singleName = isSingle ? paths[0].split('/').pop() : '';
+
+      const okConfirm = await openConfirmModal({
+        title: isSingle ? 'حذف الفيديو المسجّل' : `حذف ${paths.length} فيديوهات`,
+        message: isSingle
+          ? `هل أنت متأكد من حذف الملف ${singleName} (${formatBytes(totalBytes)})؟`
+          : `هل أنت متأكد من حذف ${paths.length} فيديوهات محددة بإجمالي حجم ${formatBytes(totalBytes)}؟`,
+        note: '⚠ لا يمكن التراجع عن الحذف — سيتم حذف الملف(ات) نهائياً من مستودع Hugging Face Dataset لتوفير المساحة.',
+        icon: '🗑',
+        iconType: 'danger',
+        confirmText: isSingle ? 'نعم، حذف الفيديو' : `نعم، حذف (${paths.length})`,
+        confirmClass: 'btn-danger'
+      });
+      if (!okConfirm) return;
+
+      try {
+        const ndjsonLines = [
+          JSON.stringify({ key: 'header', value: { summary: `Delete ${paths.length} recorded video(s) from dashboard` } }),
+          ...paths.map(p => JSON.stringify({ key: 'deletedFile', value: { path: p } }))
+        ];
+        const resp = await fetch(`https://huggingface.co/api/datasets/${config.hfRepo}/commit/main`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${config.hfToken}`,
+            'Content-Type': 'application/x-ndjson'
+          },
+          body: ndjsonLines.join('\n')
+        });
+
+        if (resp.status === 401 || resp.status === 403) {
+          showToast('صلاحية التوكن غير كافية — يلزم Hugging Face Write Token للحذف', 'error');
+          return;
+        }
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+        // Instant optimistic removal from UI + guard against brief stale CDN cache
+        const exp = Date.now() + 30000;
+        paths.forEach(p => {
+          pendingDeletedPaths.set(p, exp);
+          selectedPaths.delete(p);
+        });
+        allVideos = allVideos.filter(v => !paths.includes(v.path));
+        renderVideos();
+        renderKpis();
+        renderAccounts();
+        renderAccountFilterOptions();
+
+        showToast(isSingle ? `تم حذف ${singleName} بنجاح` : `تم حذف ${paths.length} فيديوهات بنجاح`, 'success');
+        burstRefresh([5000, 15000]);
+      } catch (e) {
+        showToast(`تعذّر حذف الفيديو: ${e.message}`, 'error');
+      }
+    }
+
+    function deleteSingleVideo(path) {
+      deleteVideosFromHf([path]);
     }
 
     function renderVideos() {
@@ -1392,6 +1487,7 @@
                         <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">تحميل</a>
                         <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')">معاينة</button>
                         <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ الرابط')">نسخ</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteSingleVideo('${escapeAttr(v.path)}')" title="حذف الفيديو">🗑</button>
                       </td>
                     </tr>`;
                 }).join('')}
@@ -1423,6 +1519,7 @@
                 <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">⬇ تحميل كامل</a>
                 <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')" title="معاينة">▶</button>
                 <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ الرابط')" title="نسخ">نسخ</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteSingleVideo('${escapeAttr(v.path)}')" title="حذف الفيديو">🗑</button>
               </div>
             </div>`;
         }).join('')}</div>`;
@@ -1544,7 +1641,7 @@
       if (ok) {
         renderHero();
         renderAccounts();
-        setTimeout(() => refreshAll(false), 5000);
+        burstRefresh();
       }
     }
 
@@ -1585,7 +1682,7 @@
       if (ok) {
         renderHero();
         renderAccounts();
-        setTimeout(() => refreshAll(false), 5000);
+        burstRefresh();
       }
     }
 
@@ -1664,13 +1761,13 @@
             }
           );
           if (resp.status === 204) {
-            showToast('بدأ تشغيل فحص فوري على GitHub Actions!');
-            setTimeout(() => refreshAll(false), 3500);
+            showToast('بدأ تشغيل فحص فوري على GitHub Actions!', 'success');
+            burstRefresh();
           } else {
-            showToast(`فشل التشغيل (HTTP ${resp.status})`);
+            showToast(`فشل التشغيل (HTTP ${resp.status})`, 'error');
           }
         } else {
-          setTimeout(() => refreshAll(false), 5000);
+          burstRefresh();
         }
       } catch {
         showToast('خطأ أثناء إرسال أمر الفحص الفوري');
@@ -1807,10 +1904,11 @@
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
         hfConfigMeta = nextMeta;
+        ignoreStaleConfigUntil = Date.now() + 15000;
         textarea.value = '';
         previewCookiesInput('');
         showToast('تم حفظ كوكيز TikTok بنجاح وسيعتمدها المراقب فوراً!', 'success', 4500);
-        setTimeout(() => refreshAll(false), 4000);
+        burstRefresh();
       } catch (e) {
         showToast(`تعذّر حفظ الكوكيز: ${e.message}`, 'error');
       } finally {
@@ -1867,7 +1965,7 @@
     document.getElementById('downloadSelectedBtn').addEventListener('click', () => {
       const items = [...selectedPaths];
       if (!items.length) return;
-      showToast(`بدء تحميل ${items.length} ملف(ات) بالتتابع...`);
+      showToast(`بدء تحميل ${items.length} ملف(ات) بالتتابع...`, 'info');
       items.forEach((p, idx) => {
         setTimeout(() => {
           const a = document.createElement('a');
@@ -1875,6 +1973,10 @@
           document.body.appendChild(a); a.click(); a.remove();
         }, idx * 800);
       });
+    });
+
+    document.getElementById('deleteSelectedBtn').addEventListener('click', () => {
+      deleteVideosFromHf([...selectedPaths]);
     });
 
     document.getElementById('copyAllLinksBtn').addEventListener('click', () => {

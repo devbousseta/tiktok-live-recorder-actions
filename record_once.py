@@ -1109,6 +1109,12 @@ def main() -> int:
 
             if ongoing > 0 and elapsed + CHECK_INTERVAL > MAX_WATCH_SECONDS:
                 logger.info("Monitoring window ended, waiting for %d active recording(s) to finish & upload...", ongoing)
+                with status_lock:
+                    for uname, entry in run_status["accounts"].items():
+                        if entry.get("state") == "monitoring":
+                            entry["state"] = "idle"
+                            entry["next_check_at"] = None
+                publish_status(next_check_at=None)
                 for uname, t in list(recording_threads.items()):
                     t.join()
                 return 0

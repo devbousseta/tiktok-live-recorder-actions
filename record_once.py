@@ -56,8 +56,10 @@ STATUS_FILE_IN_REPO = "status.json"
 CONTROL_POLL_SECONDS = 15
 STATUS_HEARTBEAT_SECONDS = 45
 MAX_JOB_MINUTES = 350
+SOFT_JOB_LIMIT_SECONDS = 335 * 60  # stop & upload 15 min before GitHub's 350-min hard kill
 MAX_CONCURRENT_RECORDINGS = 3
 MIN_FREE_DISK_MB = 1500
+JOB_START_MONOTONIC = time.monotonic()
 
 COOKIES_PATH = Path("/tmp/cookies.txt")
 RECORDINGS_DIR = Path("/tmp/recordings")
@@ -891,6 +893,12 @@ def record_and_upload_worker(
     def heartbeat():
         last_hb = time.monotonic()
         while not hb_stop.wait(CONTROL_POLL_SECONDS):
+            # Proactively stop & upload before GitHub's 350-min hard limit kills the runner
+            if time.monotonic() - JOB_START_MONOTONIC >= SOFT_JOB_LIMIT_SECONDS:
+                logger.warning("[@%s] Approaching GitHub Actions 350-min limit; stopping gracefully to upload!", username)
+                terminate_this_recording()
+                return
+
             cfg = fetch_config_raw()
             if should_stop_recording(cfg, username, started_dt):
                 terminate_this_recording()

@@ -685,7 +685,7 @@ def free_disk_mb() -> float:
     return shutil.disk_usage(str(RECORDINGS_DIR)).free / (1024 * 1024)
 
 
-def upload_and_cleanup(username: str, file_path: Path, duration_s: int) -> bool:
+def upload_and_cleanup(username: str, file_path: Path, duration_s: int, date_folder: Optional[str] = None) -> bool:
     if hf_api is None or not HF_REPO_ID:
         logger.error("HF_TOKEN or HF_REPO_ID is missing; cannot upload %s", file_path.name)
         publish_status(
@@ -694,7 +694,8 @@ def upload_and_cleanup(username: str, file_path: Path, duration_s: int) -> bool:
         )
         return False
 
-    path_in_repo = f"{HF_FOLDER}/{file_path.name}"
+    folder_date = date_folder or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    path_in_repo = f"{HF_FOLDER}/{username}/{folder_date}/{file_path.name}"
     size_bytes = file_path.stat().st_size
     size_mb = round(size_bytes / (1024 * 1024), 2)
 
@@ -772,6 +773,7 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
     started_dt = datetime.now(timezone.utc)
     started_mono = time.monotonic()
     timestamp = started_dt.strftime("%Y%m%d_%H%M%S")
+    date_folder = started_dt.strftime("%Y-%m-%d")
     prefix = f"{username}_{timestamp}"
     output_path = RECORDINGS_DIR / f"{prefix}.mp4"
     live_url = f"https://www.tiktok.com/@{username}/live"
@@ -943,7 +945,7 @@ def record_and_upload_worker(username: str, direct_stream_url: Optional[str] = N
 
     size_mb = recorded_file.stat().st_size / (1024 * 1024)
     logger.info("[@%s] Recording complete: %s (%.2f MB, %ds)", username, recorded_file.name, size_mb, duration_s)
-    upload_and_cleanup(username, recorded_file, duration_s)
+    upload_and_cleanup(username, recorded_file, duration_s, date_folder=date_folder)
     was_manual_stop = username in manual_stop_accounts
     manual_stop_accounts.discard(username)
 

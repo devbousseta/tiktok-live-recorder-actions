@@ -856,12 +856,14 @@
     }
 
     function parseVideoMeta(filename, fullPath = '') {
-      const m = filename.match(/^(.+)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/);
+      const m = filename.match(/^(.+)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:_part(\d+))?/);
       let username = m ? m[1] : null;
       let date = m ? new Date(Date.UTC(+m[2], +m[3] - 1, +m[4], +m[5], +m[6], +m[7])) : null;
       let dateFolder = m ? `${m[2]}-${m[3]}-${m[4]}` : null;
+      let partNum = m && m[8] ? parseInt(m[8], 10) : null;
+      let roomId = null;
 
-      // Also extract folder metadata from raw_videos/<username>/<YYYY-MM-DD>/<file>.mp4
+      // Also extract folder metadata from raw_videos/<username>/<YYYY-MM-DD>/live_<roomId>/<file>.mp4
       const folderRoot = config.hfFolder.replace(/^\/+|\/+$/g, '');
       if (fullPath && fullPath.startsWith(folderRoot + '/')) {
         const relParts = fullPath.slice(folderRoot.length + 1).split('/');
@@ -871,8 +873,10 @@
         } else if (relParts.length === 2 && !username) {
           username = relParts[0];
         }
+        const roomPart = relParts.find(p => p.startsWith('live_'));
+        if (roomPart) roomId = roomPart.slice(5);
       }
-      return { username, date, dateFolder };
+      return { username, date, dateFolder, partNum, roomId };
     }
 
     function getVideoUrl(pathInRepo, download = true) {
@@ -1027,6 +1031,8 @@
             name,
             username: parsed.username,
             dateFolder: parsed.dateFolder,
+            partNum: parsed.partNum,
+            roomId: parsed.roomId,
             sizeBytes: item.size ?? item.lfs?.size ?? 0,
             date: parsed.date || new Date(0),
             hasParsedDate: !!parsed.date
@@ -1543,6 +1549,8 @@
               <div class="video-tags">
                 ${v.username ? `<span class="tag tag-user">@${escapeHtml(v.username)}</span>` : ''}
                 ${v.dateFolder ? `<span class="tag">📁 ${escapeHtml(v.dateFolder)}</span>` : ''}
+                ${v.partNum ? `<span class="tag" style="background:var(--info-soft);color:var(--info);">جزء ${v.partNum}</span>` : ''}
+                ${v.roomId ? `<span class="tag" title="معرّف البث: ${escapeAttr(v.roomId)}">#${escapeHtml(v.roomId.slice(-5))}</span>` : ''}
                 <span class="tag">${formatBytes(v.sizeBytes)}</span>
                 <span class="tag">${v.name.split('.').pop().toUpperCase()}</span>
               </div>

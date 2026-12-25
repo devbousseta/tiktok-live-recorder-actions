@@ -1212,7 +1212,7 @@
         const u = acc.username;
         const stObj = accStatuses[u] || {};
         let state = acc.enabled ? (stObj.state || 'idle') : 'paused';
-        if ((state === 'recording' || state === 'uploading') && !activeRun) state = 'idle';
+        if ((state === 'recording' || state === 'uploading' || state === 'monitoring') && !activeRun) state = 'idle';
 
         let pillHtml = `<span class="pill pill-muted">في الانتظار</span>`;
         if (!acc.enabled) pillHtml = `<span class="pill pill-muted">⏸ متوقف</span>`;

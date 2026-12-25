@@ -556,6 +556,9 @@
         <select id="accountFilterSelect" class="select-input">
           <option value="all">كل الحسابات</option>
         </select>
+        <select id="dateFilterSelect" class="select-input">
+          <option value="all">كل التواريخ</option>
+        </select>
         <select id="sortSelect" class="select-input">
           <option value="newest">الأحدث أولاً</option>
           <option value="oldest">الأقدم أولاً</option>
@@ -852,13 +855,24 @@
       });
     }
 
-    function parseVideoMeta(filename) {
+    function parseVideoMeta(filename, fullPath = '') {
       const m = filename.match(/^(.+)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/);
-      if (!m) return { username: null, date: null };
-      return {
-        username: m[1],
-        date: new Date(Date.UTC(+m[2], +m[3] - 1, +m[4], +m[5], +m[6], +m[7]))
-      };
+      let username = m ? m[1] : null;
+      let date = m ? new Date(Date.UTC(+m[2], +m[3] - 1, +m[4], +m[5], +m[6], +m[7])) : null;
+      let dateFolder = m ? `${m[2]}-${m[3]}-${m[4]}` : null;
+
+      // Also extract folder metadata from raw_videos/<username>/<YYYY-MM-DD>/<file>.mp4
+      const folderRoot = config.hfFolder.replace(/^\/+|\/+$/g, '');
+      if (fullPath && fullPath.startsWith(folderRoot + '/')) {
+        const relParts = fullPath.slice(folderRoot.length + 1).split('/');
+        if (relParts.length >= 3) {
+          username = username || relParts[0];
+          if (/^\d{4}-\d{2}-\d{2}$/.test(relParts[1])) dateFolder = relParts[1];
+        } else if (relParts.length === 2 && !username) {
+          username = relParts[0];
+        }
+      }
+      return { username, date, dateFolder };
     }
 
     function getVideoUrl(pathInRepo, download = true) {
@@ -987,7 +1001,7 @@
     async function fetchHfVideos() {
       if (!config.hfToken) { allVideos = []; return; }
       const folder = config.hfFolder.replace(/^\/+|\/+$/g, '');
-      const url = `https://huggingface.co/api/datasets/${config.hfRepo}/tree/main/${encodeURIComponent(folder)}?${cacheBust()}`;
+      const url = `https://huggingface.co/api/datasets/${config.hfRepo}/tree/main/${encodeURIComponent(folder)}?recursive=true&${cacheBust()}`;
       const resp = await fetch(url, {
         headers: { 'Authorization': `Bearer ${config.hfToken}` },
         cache: 'no-store'
@@ -1007,11 +1021,12 @@
         )
         .map(item => {
           const name = item.path.split('/').pop();
-          const parsed = parseVideoMeta(name);
+          const parsed = parseVideoMeta(name, item.path);
           return {
             path: item.path,
             name,
             username: parsed.username,
+            dateFolder: parsed.dateFolder,
             sizeBytes: item.size ?? item.lfs?.size ?? 0,
             date: parsed.date || new Date(0),
             hasParsedDate: !!parsed.date
@@ -1268,6 +1283,19 @@
       });
       sel.innerHTML = opts.join('');
       if ([...names].includes(currentVal) || currentVal === 'all') sel.value = currentVal;
+
+      const dateSel = document.getElementById('dateFilterSelect');
+      if (dateSel) {
+        const curDate = dateSel.value;
+        const dates = new Set();
+        allVideos.forEach(v => { if (v.dateFolder) dates.add(v.dateFolder); });
+        const dOpts = ['<option value="all">كل التواريخ</option>'];
+        [...dates].sort().reverse().forEach(d => {
+          dOpts.push(`<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`);
+        });
+        dateSel.innerHTML = dOpts.join('');
+        if ([...dates].includes(curDate) || curDate === 'all') dateSel.value = curDate;
+      }
     }
 
     function filterVideosByAccount(username) {
@@ -1355,10 +1383,12 @@
     function getFilteredVideos() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const accFilter = document.getElementById('accountFilterSelect').value;
+      const dateFilter = document.getElementById('dateFilterSelect')?.value || 'all';
       const sort = document.getElementById('sortSelect').value;
       const list = allVideos.filter(v => {
-        if (q && !v.name.toLowerCase().includes(q)) return false;
+        if (q && !v.name.toLowerCase().includes(q) && !(v.dateFolder || '').includes(q) && !(v.username || '').toLowerCase().includes(q)) return false;
         if (accFilter !== 'all' && (v.username || '').toLowerCase() !== accFilter.toLowerCase()) return false;
+        if (dateFilter !== 'all' && v.dateFolder !== dateFilter) return false;
         return true;
       });
       list.sort((a, b) => {
@@ -1512,6 +1542,7 @@
               </div>
               <div class="video-tags">
                 ${v.username ? `<span class="tag tag-user">@${escapeHtml(v.username)}</span>` : ''}
+                ${v.dateFolder ? `<span class="tag">📁 ${escapeHtml(v.dateFolder)}</span>` : ''}
                 <span class="tag">${formatBytes(v.sizeBytes)}</span>
                 <span class="tag">${v.name.split('.').pop().toUpperCase()}</span>
               </div>
@@ -1947,6 +1978,7 @@
 
     document.getElementById('searchInput').addEventListener('input', renderVideos);
     document.getElementById('accountFilterSelect').addEventListener('change', renderVideos);
+    document.getElementById('dateFilterSelect').addEventListener('change', renderVideos);
     document.getElementById('sortSelect').addEventListener('change', renderVideos);
 
     document.getElementById('viewToggleBtn').addEventListener('click', () => {

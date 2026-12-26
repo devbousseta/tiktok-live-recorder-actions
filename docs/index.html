@@ -6,7 +6,7 @@
   <title>لوحة تحكم تسجيل بث تيك توك المباشر</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #070b14;
@@ -378,6 +378,19 @@
     .toast-icon { font-size: 1rem; line-height: 1.4; flex-shrink: 0; }
     @keyframes slideUp { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
+    html[dir="ltr"] { --font: 'Inter', system-ui, -apple-system, sans-serif; }
+    html[dir="ltr"] th, html[dir="ltr"] td { text-align: left; }
+    html[dir="ltr"] .video-name { text-align: left; }
+    html[dir="ltr"] .confirm-note { text-align: left; }
+    html[dir="ltr"] .slider::before { right: auto; left: 3px; }
+    html[dir="ltr"] .switch input:checked + .slider::before { transform: translateX(16px); }
+    html[dir="ltr"] .toast-wrap { left: auto; right: 20px; }
+    html[dir="ltr"] .toast { border-right: 1px solid var(--border-strong); border-left: 4px solid var(--primary); }
+    html[dir="ltr"] .toast.success { border-right-color: var(--border-strong); border-left-color: var(--success); }
+    html[dir="ltr"] .toast.warning { border-right-color: var(--border-strong); border-left-color: var(--warning); }
+    html[dir="ltr"] .toast.error { border-right-color: var(--border-strong); border-left-color: var(--danger); }
+    html[dir="ltr"] .toast.info { border-right-color: var(--border-strong); border-left-color: var(--info); }
+
     .footer { text-align: center; color: var(--text-dim); font-size: 0.78rem; margin-top: 10px; }
     .footer a { color: var(--text-muted); text-decoration: none; }
     input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
@@ -396,7 +409,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">لوحة مراقبة تسجيل TikTok Live</div>
+          <div class="brand-title" id="brandTitle">لوحة مراقبة تسجيل TikTok Live</div>
           <div class="brand-sub">
             <span id="headerSummary">مراقبة متعددة الحسابات وتسجيل تلقائي بأعلى جودة</span>
           </div>
@@ -428,6 +441,10 @@
           ⏹ إيقاف وحفظ الكل
         </button>
 
+        <button id="langBtn" class="btn btn-sm" title="Switch language / تغيير اللغة" style="min-width:52px;">
+          EN
+        </button>
+
         <button id="themeBtn" class="btn btn-icon" title="تبديل المظهر">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
@@ -441,8 +458,8 @@
     <!-- Token Setup Notice -->
     <div id="tokenNotice" class="notice-banner hidden">
       <div>
-        <strong>اربط Hugging Face Token</strong> لإدارة الحسابات المراقَبة وعرض التقدم الحي ومكتبة الفيديوهات المسجلة للتحميل.
-        <span style="color:var(--text-muted);display:block;font-size:0.79rem;">يُحفظ الـ Token محلياً في متصفحك فقط (localStorage). لحفظ/تعديل الحسابات يلزم Token بصلاحية Write.</span>
+        <strong id="tokenNoticeTitle">اربط Hugging Face Token</strong> <span id="tokenNoticeBody">لإدارة الحسابات المراقَبة وعرض التقدم الحي ومكتبة الفيديوهات المسجلة للتحميل.</span>
+        <span id="tokenNoticeSub" style="color:var(--text-muted);display:block;font-size:0.79rem;">يُحفظ الـ Token محلياً في متصفحك فقط (localStorage). لحفظ/تعديل الحسابات يلزم Token بصلاحية Write.</span>
       </div>
       <button id="openSettingsFromBanner" class="btn btn-primary btn-sm">إعداد الربط الآن</button>
     </div>
@@ -476,7 +493,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </div>
         <div>
-          <div class="kpi-label">الحسابات المراقَبة</div>
+          <div class="kpi-label" id="kpiAccountsLabel">الحسابات المراقَبة</div>
           <div id="kpiAccounts" class="kpi-value">—</div>
           <div id="kpiAccountsSub" class="kpi-sub">مفعّلة الآن</div>
         </div>
@@ -487,7 +504,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
         </div>
         <div>
-          <div class="kpi-label">عدد الفيديوهات</div>
+          <div class="kpi-label" id="kpiCountLabel">عدد الفيديوهات</div>
           <div id="kpiCount" class="kpi-value">—</div>
           <div id="kpiFolderSub" class="kpi-sub">raw_videos</div>
         </div>
@@ -498,9 +515,9 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
         </div>
         <div>
-          <div class="kpi-label">إجمالي الحجم</div>
+          <div class="kpi-label" id="kpiSizeLabel">إجمالي الحجم</div>
           <div id="kpiSize" class="kpi-value">—</div>
-          <div class="kpi-sub">أعلى جودة أصلية (.mp4)</div>
+          <div class="kpi-sub" id="kpiSizeSub">أعلى جودة أصلية (.mp4)</div>
         </div>
       </div>
 
@@ -509,7 +526,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
         </div>
         <div>
-          <div class="kpi-label">آخر تشغيلة مراقبة</div>
+          <div class="kpi-label" id="kpiLastRunLabel">آخر تشغيلة مراقبة</div>
           <div id="kpiLastRun" class="kpi-value">—</div>
           <div id="kpiLastRunSub" class="kpi-sub">GitHub Actions</div>
         </div>
@@ -520,10 +537,10 @@
     <section class="card">
       <div class="card-header">
         <div class="card-title">
-          إدارة حسابات تيك توك المراقَبة
+          <span id="accountsCardTitle">إدارة حسابات تيك توك المراقَبة</span>
           <span id="accountsCountPill" class="count-pill">0</span>
         </div>
-        <span style="font-size:0.78rem;color:var(--text-dim);">تُسجَّل الحسابات المفعّلة بالتوازي تلقائياً (حتى 3 بثوث معاً)</span>
+        <span id="accountsCardHint" style="font-size:0.78rem;color:var(--text-dim);">تُسجَّل الحسابات المفعّلة بالتوازي تلقائياً (حتى 3 بثوث معاً)</span>
       </div>
 
       <div class="add-account-row">
@@ -540,7 +557,7 @@
     <section class="card">
       <div class="card-header">
         <div class="card-title">
-          الفيديوهات المسجلة
+          <span id="videosCardTitle">الفيديوهات المسجلة</span>
           <span id="videosCountPill" class="count-pill">0</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -568,7 +585,7 @@
         <button id="viewToggleBtn" class="btn btn-sm">عرض: بطاقات</button>
         <button id="selectAllBtn" class="btn btn-sm hidden">تحديد الكل</button>
       </div>
-      <div style="font-size:0.78rem;color:var(--text-dim);margin-bottom:14px;">
+      <div id="downloadHint" style="font-size:0.78rem;color:var(--text-dim);margin-bottom:14px;">
         💡 للتحميل المباشر والسريع للفيديوهات الخاصة، تأكد من تسجيل الدخول إلى <code>huggingface.co</code> في نفس المتصفح.
       </div>
 
@@ -581,7 +598,7 @@
     <section class="card">
       <div class="card-header">
         <div class="card-title">
-          سجل تشغيلات المراقبة (GitHub Actions)
+          <span id="runsCardTitle">سجل تشغيلات المراقبة (GitHub Actions)</span>
           <span id="runsCountPill" class="count-pill">0</span>
         </div>
         <a id="actionsLink" class="btn btn-sm" href="https://github.com/devbousseta/tiktok-live-recorder-actions/actions" target="_blank" rel="noopener">كل التشغيلات ↗</a>
@@ -591,7 +608,7 @@
       </div>
     </section>
 
-    <footer class="footer">
+    <footer class="footer" id="footerText">
       لوحة تحكم ثابتة مستضافة مجاناً على GitHub Pages • البيانات تُقرأ وتُحفظ مباشرةً في
       <a id="footerDatasetLink" href="https://huggingface.co/datasets/yassineF/tiktok_videos" target="_blank" rel="noopener">Hugging Face Dataset</a>
       الخاص بك دون أي خادم وسيط.
@@ -602,14 +619,22 @@
   <div id="settingsModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title">إعدادات الاتصال بالمصادر</div>
+        <div class="modal-title" id="settingsModalTitle">إعدادات الاتصال بالمصادر</div>
         <button class="btn btn-icon btn-sm" onclick="closeModal('settingsModal')">✕</button>
       </div>
 
       <div class="form-group">
-        <label for="cfgHfToken">Hugging Face Token (مطلوب للإدارة والمراقبة والتحميل)</label>
+        <label for="cfgLangSelect" id="cfgLangLabel">اللغة / Language</label>
+        <select id="cfgLangSelect" class="select-input" style="width:100%;">
+          <option value="ar">العربية (RTL)</option>
+          <option value="en">English (LTR)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="cfgHfToken" id="cfgHfTokenLabel">Hugging Face Token (مطلوب للإدارة والمراقبة والتحميل)</label>
         <input id="cfgHfToken" type="password" placeholder="hf_..." autocomplete="off" />
-        <div class="form-hint">
+        <div class="form-hint" id="cfgHfTokenHint">
           لعرض البيانات يكفي Read Token، ولإضافة/إيقاف/حذف الحسابات من الواجهة يلزم <strong>Write Token</strong> من
           <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">إعدادات Hugging Face</a>.
           يُحفظ في متصفحك فقط.
@@ -617,24 +642,24 @@
       </div>
 
       <div class="form-group">
-        <label for="cfgGhToken">GitHub Token (اختياري — لزر "فحص الآن")</label>
-        <input id="cfgGhToken" type="password" placeholder="github_pat_... أو ghp_..." autocomplete="off" />
-        <div class="form-hint">مطلوب فقط لتشغيل فحص فوري بضغطة زر (`workflow_dispatch`).</div>
+        <label for="cfgGhToken" id="cfgGhTokenLabel">GitHub Token (اختياري — لزر "تحقق وابدأ الآن")</label>
+        <input id="cfgGhToken" type="password" placeholder="github_pat_... / ghp_..." autocomplete="off" />
+        <div class="form-hint" id="cfgGhTokenHint">مطلوب فقط لتشغيل فحص فوري بضغطة زر (`workflow_dispatch`).</div>
       </div>
 
       <div class="form-group">
-        <label for="cfgHfRepo">معرّف Dataset (HF_REPO_ID)</label>
+        <label for="cfgHfRepo" id="cfgHfRepoLabel">معرّف Dataset (HF_REPO_ID)</label>
         <input id="cfgHfRepo" type="text" placeholder="yassineF/tiktok_videos" />
       </div>
 
       <div class="form-group">
-        <label for="cfgHfFolder">مجلد الفيديوهات (HF_FOLDER)</label>
+        <label for="cfgHfFolder" id="cfgHfFolderLabel">مجلد الفيديوهات (HF_FOLDER)</label>
         <input id="cfgHfFolder" type="text" placeholder="raw_videos" />
       </div>
 
       <div style="border-top:1px solid var(--border);margin:18px 0 14px;padding-top:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-          <label for="cfgCookiesText" style="font-size:0.86rem;font-weight:700;margin:0;">🍪 تحديث كوكيز TikTok (TIKTOK_COOKIES)</label>
+          <label for="cfgCookiesText" id="cfgCookiesLabel" style="font-size:0.86rem;font-weight:700;margin:0;">🍪 تحديث كوكيز TikTok (TIKTOK_COOKIES)</label>
           <span id="cookieHealthBadge" class="pill pill-muted">غير معروف</span>
         </div>
         <textarea id="cfgCookiesText" rows="5" placeholder="# Netscape HTTP Cookie File&#10;.tiktok.com&#9;TRUE&#9;/&#9;..." style="width:100%;background:var(--bg);border:1px solid var(--border-strong);color:var(--text);padding:9px 12px;border-radius:10px;font-family:monospace;font-size:0.78rem;direction:ltr;resize:vertical;"></textarea>
@@ -643,7 +668,7 @@
         </div>
         <div style="display:flex;justify-content:flex-end;margin-top:9px;gap:8px;flex-wrap:wrap;">
           <input id="cookiesFileInput" type="file" accept=".txt" class="hidden" />
-          <button type="button" class="btn btn-sm" onclick="document.getElementById('cookiesFileInput').click()">📂 رفع ملف cookies.txt</button>
+          <button type="button" id="uploadCookiesFileBtn" class="btn btn-sm" onclick="document.getElementById('cookiesFileInput').click()">📂 رفع ملف cookies.txt</button>
           <button type="button" id="saveCookiesBtn" class="btn btn-success btn-sm">حفظ الكوكيز الآن</button>
         </div>
       </div>
@@ -651,7 +676,7 @@
       <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap;">
         <button id="clearTokensBtn" class="btn btn-danger btn-sm">مسح التوكنات من المتصفح</button>
         <div style="display:flex;gap:8px;">
-          <button class="btn" onclick="closeModal('settingsModal')">إلغاء</button>
+          <button id="cancelSettingsBtn" class="btn" onclick="closeModal('settingsModal')">إلغاء</button>
           <button id="saveSettingsBtn" class="btn btn-primary">حفظ وتحديث</button>
         </div>
       </div>
@@ -667,7 +692,7 @@
       </div>
       <video id="previewVideo" controls playsinline></video>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;">
-        <span class="form-hint">إذا لم يعمل المشغّل للفيديو الخاص، سجّل دخولك إلى huggingface.co أو اضغط زر التحميل.</span>
+        <span class="form-hint" id="previewHint">إذا لم يعمل المشغّل للفيديو الخاص، سجّل دخولك إلى huggingface.co أو اضغط زر التحميل.</span>
         <a id="previewDownloadLink" class="btn btn-primary btn-sm" href="#" target="_blank" rel="noopener">تحميل الفيديو كامل</a>
       </div>
     </div>
@@ -698,8 +723,471 @@
       hfToken: '',
       ghToken: '',
       viewMode: 'grid',
-      theme: 'dark'
+      theme: 'dark',
+      lang: 'ar'
     };
+
+    const I18N = {
+      ar: {
+        pageTitle: 'لوحة تحكم تسجيل بث تيك توك المباشر',
+        brandTitle: 'لوحة مراقبة تسجيل TikTok Live',
+        headerSubDefault: 'مراقبة متعددة الحسابات • فحص تلقائي كل ~2 دقيقة',
+        headerSubCount: (n) => `${n} حساب مفعّل للمراقبة • فحص تلقائي كل ~2 دقيقة`,
+        refresh15: 'تحديث: 15ث', refresh30: 'تحديث: 30ث', refresh60: 'تحديث: 1د', refreshManual: 'تحديث يدوي',
+        refreshTitle: 'التحديث التلقائي', refreshBtn: 'تحديث', refreshBtnTitle: 'تحديث الآن (R)',
+        triggerBtn: 'تحقق وابدأ الآن', triggerBtnTitle: 'تحقق من البث وابدأ التسجيل فوراً بدون انتظار دقيقتين',
+        stopAllBtn: '⏹ إيقاف وحفظ الكل', stopAllBtnTitle: 'إيقاف جميع التسجيلات النشطة مع حفظ ورفع ما سُجّل',
+        themeTitle: 'تبديل المظهر', settingsTitle: 'الإعدادات والربط',
+        langBtnLabel: 'EN',
+        noticeTitle: 'اربط Hugging Face Token',
+        noticeBody: 'لإدارة الحسابات المراقَبة وعرض التقدم الحي ومكتبة الفيديوهات المسجلة للتحميل.',
+        noticeSub: 'يُحفظ الـ Token محلياً في متصفحك فقط (localStorage). لحفظ/تعديل الحسابات يلزم Token بصلاحية Write.',
+        noticeBtn: 'إعداد الربط الآن',
+        lastCheck: 'آخر فحص:', cookiesValidity: 'صلاحية الكوكيز:', daysUnit: (d) => `${d} يوم`, expired: 'منتهية',
+        activeRunLink: (n) => `تشغيلة #${n} نشطة ↗`, lastRunLink: (n) => `آخر تشغيلة #${n || ''} ↗`,
+        lastUiUpdate: 'آخر تحديث للوحة:',
+        badgeRecMulti: (n) => `جاري تسجيل ${n} بثوث بالتوازي`,
+        badgeRecSingle: 'جاري التسجيل الآن مباشرة',
+        headRecMulti: (n) => `يتم الآن تسجيل ${n} حسابات في نفس الوقت بدون إعادة ترميز`,
+        headRecSingle: (u) => `يتم تسجيل بث @${u} بأعلى جودة متاحة`,
+        timerLongest: 'أطول تسجيل نشط', timerCurrentRec: 'مدة التسجيل الحالية',
+        badgeUploading: 'اكتمل التسجيل — جاري الرفع',
+        headUploading: 'يتم رفع الفيديو الآن إلى Hugging Face Dataset',
+        timerRecorded: 'المدة المسجلة',
+        pillStopping: '⏹ تم طلب الإيقاف والحفظ...', pillRecLive: '● تسجيل حي', pillUploading: '↑ جاري الرفع',
+        stopSaveBtn: '⏹ إيقاف وحفظ', sizeLabel: 'الحجم:', rateLabel: 'المعدل:', calculating: 'جاري الحساب...',
+        sessionPctLabel: 'النسبة من حد الجلسة:',
+        legacyRunHint: (n) => `تشغيلة سابقة (Run #${n}): تُحفظ تلقائياً فور انتهاء البث`,
+        badgeMonitoring: 'المراقبة التلقائية نشطة',
+        headMonitoring: (n) => `تتم مراقبة ${n} حساب(ات) كل ~2 دقيقة`,
+        headMonitoringEmpty: 'المراقبة تعمل الآن — أضف أو فعّل حساباً',
+        timerNextCheck: 'الفحص القادم', timerMonitorState: 'حالة المراقب',
+        roundNum: (n) => `الجولة #${n}`, activeWord: 'نشط', checkingNow: 'جاري التحقق',
+        badgeRateLimited: 'تراجع مؤقت لتجنب الحظر', badgeError: 'تنبيه خطأ',
+        headRateLimited: 'طلب TikTok تحققاً أو تقييداً مؤقتاً — سيعاود النظام تلقائياً',
+        headErrorDefault: 'حدث خطأ في آخر تشغيلة', timerPaused: 'توقف مؤقت',
+        badgeIdle: 'في انتظار بدء بث مباشر',
+        headIdle: (n) => `لا يوجد بث مباشر الآن على الحسابات المفعّلة (${n})`,
+        headIdleEmpty: 'لا توجد حسابات مفعّلة للمراقبة حالياً',
+        autoStartHint: 'سيبدأ التسجيل تلقائياً فور فتح أي بث',
+        kpiAccountsLabel: 'الحسابات المراقَبة', kpiAccountsOne: 'حساب واحد مفعّل', kpiAccountsMany: 'حسابات مفعّلة بالتوازي',
+        kpiCountLabel: 'عدد الفيديوهات', kpiSizeLabel: 'إجمالي الحجم', kpiSizeSub: 'أعلى جودة أصلية (.mp4)',
+        kpiLastRunLabel: 'آخر تشغيلة مراقبة',
+        runStatusSuccess: 'نجحت', runStatusCompleted: 'مكتملة', runStatusRunning: 'قيد التشغيل', runStatusQueued: 'في الانتظار',
+        accountsCardTitle: 'إدارة حسابات تيك توك المراقَبة',
+        accountsCardHint: 'تُسجَّل الحسابات المفعّلة بالتوازي تلقائياً (حتى 3 بثوث معاً)',
+        newAccountPlaceholder: 'أدخل اسم حساب تيك توك لإضافته (مثال: @username)...',
+        addAccountBtn: '+ إضافة حساب',
+        accountsLoading: 'جاري تحميل قائمة الحسابات...',
+        accountsNoToken: 'أدخل Hugging Face Token من الإعدادات لإدارة الحسابات المراقَبة.',
+        accountsEmpty: 'لا توجد حسابات مضافة بعد.',
+        accountsEmptyHint: 'أضف أول حساب من الحقل أعلاه ليبدأ النظام بمراقبته تلقائياً.',
+        pillWaiting: 'في الانتظار', pillPaused: '⏸ متوقف', pillMonitoring: '● يراقب', pillBackoff: '⚠ تراجع مؤقت',
+        videosCountLabel: 'الفيديوهات:', neverChecked: 'لم يُفحص بعد',
+        switchTitle: 'تفعيل أو إيقاف مراقبة هذا الحساب', enabledWord: 'مفعّل', pausedWord: 'متوقف',
+        checkNowBtn: 'تحقق الآن', checkNowTitle: 'فحص وبدء تسجيل هذا الحساب الآن بدون انتظار دقيقتين',
+        videosBtn: 'الفيديوهات', deleteBtn: 'حذف',
+        videosCardTitle: 'الفيديوهات المسجلة',
+        dlSelectedBtn: (n) => `تحميل المحدد (${n})`, delSelectedBtn: (n) => `🗑 حذف المحدد (${n})`,
+        copyAllBtn: 'نسخ روابط الكل', openDatasetBtn: 'فتح Dataset ↗',
+        searchPlaceholder: 'ابحث باسم الملف أو التاريخ...',
+        allAccounts: 'كل الحسابات', allDates: 'كل التواريخ',
+        sortNewest: 'الأحدث أولاً', sortOldest: 'الأقدم أولاً', sortLargest: 'الأكبر حجماً', sortSmallest: 'الأصغر حجماً',
+        viewCards: 'عرض: بطاقات', viewTable: 'عرض: جدول',
+        selectAll: 'تحديد الكل', deselectAll: 'إلغاء التحديد',
+        downloadHintHtml: '💡 للتحميل المباشر والسريع للفيديوهات الخاصة، تأكد من تسجيل الدخول إلى <code>huggingface.co</code> في نفس المتصفح.',
+        videosLoading: 'جاري تحميل قائمة الفيديوهات...',
+        videosNoToken: 'أدخل Hugging Face Token من الإعدادات لعرض وتحميل الفيديوهات المسجلة',
+        videosNoTokenSub: 'مستودع الفيديوهات خاص (Private).',
+        videosEmptyNone: 'لم يتم تسجيل أي بث بعد',
+        videosEmptyFilter: 'لا توجد نتائج مطابقة للبحث/الفلتر',
+        videosEmptySub: 'ستظهر الملفات هنا تلقائياً فور انتهاء التسجيل والرفع.',
+        thAccount: 'الحساب', thFilename: 'اسم الملف', thDate: 'التاريخ', thSize: 'الحجم', thActions: 'إجراءات',
+        unknownDate: 'تاريخ غير معروف', partLabel: (p) => `جزء ${p}`, roomTitle: (id) => `معرّف البث: ${id}`,
+        dlBtn: 'تحميل', dlFullBtn: '⬇ تحميل كامل', previewBtn: 'معاينة', copyBtn: 'نسخ',
+        deleteVideoTitle: 'حذف الفيديو', copiedLinkToast: 'تم نسخ الرابط', copiedToast: 'تم النسخ!',
+        copiedAllToast: (n) => `تم نسخ ${n} رابط`, copyFailToast: 'تعذّر النسخ التلقائي',
+        runsCardTitle: 'سجل تشغيلات المراقبة (GitHub Actions)', allRunsBtn: 'كل التشغيلات ↗',
+        runsLoading: 'جاري جلب سجل التشغيلات...', runsEmpty: 'لا توجد تشغيلات بعد.',
+        runSuccess: 'نجح', runRunning: 'قيد التشغيل', runQueued: 'في الانتظار',
+        runSchedule: 'تلقائي (cron)', runManual: 'يدوي', logsBtn: 'السجل ↗',
+        footerHtml: (url) => `لوحة تحكم ثابتة مستضافة مجاناً على GitHub Pages • البيانات تُقرأ وتُحفظ مباشرةً في <a id="footerDatasetLink" href="${url}" target="_blank" rel="noopener">Hugging Face Dataset</a> الخاص بك دون أي خادم وسيط.`,
+        settingsModalTitle: 'إعدادات الاتصال بالمصادر', cfgLangLabel: 'اللغة / Language',
+        cfgHfTokenLabel: 'Hugging Face Token (مطلوب للإدارة والمراقبة والتحميل)',
+        cfgHfTokenHintHtml: 'لعرض البيانات يكفي Read Token، ولإضافة/إيقاف/حذف الحسابات من الواجهة يلزم <strong>Write Token</strong> من <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">إعدادات Hugging Face</a>. يُحفظ في متصفحك فقط.',
+        cfgGhTokenLabel: 'GitHub Token (اختياري — لزر "تحقق وابدأ الآن")',
+        cfgGhTokenHint: 'مطلوب فقط لتشغيل فحص فوري بضغطة زر (workflow_dispatch).',
+        cfgHfRepoLabel: 'معرّف Dataset (HF_REPO_ID)', cfgHfFolderLabel: 'مجلد الفيديوهات (HF_FOLDER)',
+        cfgCookiesLabel: '🍪 تحديث كوكيز TikTok (TIKTOK_COOKIES)',
+        cookiesDefaultHintHtml: 'تُحفظ الكوكيز بشكل خاص داخل <code>cookies.txt</code> في Hugging Face Dataset (لا تُحفظ في متصفحك ولا في المستودع العام)، ويعتمدها المراقب تلقائياً في الجولة التالية دون تعديل GitHub Secrets.',
+        uploadCookiesFileBtn: '📂 رفع ملف cookies.txt', saveCookiesBtn: 'حفظ الكوكيز الآن',
+        clearTokensBtn: 'مسح التوكنات من المتصفح', cancelBtn: 'إلغاء', saveSettingsBtn: 'حفظ وتحديث',
+        previewHint: 'إذا لم يعمل المشغّل للفيديو الخاص، سجّل دخولك إلى huggingface.co أو اضغط زر التحميل.',
+        previewDownloadBtn: 'تحميل الفيديو كامل',
+        confirmDefaultTitle: 'تأكيد الإجراء', confirmDefaultOk: 'تأكيد',
+        cookieSrcSite: 'من الموقع', cookieSrcSecret: 'من GitHub Secret',
+        cookieNone: 'لا توجد كوكيز', cookieWaiting: 'بانتظار القراءة',
+        cookieExpired: (s) => `منتهية الصلاحية ${s ? `(${s})` : ''}`,
+        cookieExpiring: (d, s) => `⚠ متبقٍ ${d} يوم ${s ? `(${s})` : ''}`,
+        cookieValid: (d, s) => `✓ صالحة (${d} يوم) ${s ? `• ${s}` : ''}`,
+        cookieNoSession: (n) => `تم اكتشاف ${n} سطر كوكيز لكن لم يُعثر على <code>sessionid</code> — تأكد أنك صدّرتها بصيغة Netscape وأنت مسجّل دخول.`,
+        cookieFoundDays: (n, d) => `تم اكتشاف ${n} كوكي • sessionid صالح لمدة ${d} يوم تقريباً.`,
+        cookieFoundNoDays: (n) => `تم اكتشاف ${n} كوكي (تتضمن sessionid) وجاهزة للحفظ.`,
+        relNow: 'الآن', relInSec: (s) => `بعد ${s}ث`, relInMin: (m) => `بعد ${m}د`,
+        relSecAgo: (s) => `منذ ${s} ثانية`, relMinAgo: (m) => `منذ ${m} دقيقة`,
+        relHrAgo: (h) => `منذ ${h} ساعة`, relDayAgo: (d) => `منذ ${d} يوم`,
+        dateLocale: 'ar-MA',
+        toastNeedHfWrite: 'أضف Hugging Face Write Token أولاً من الإعدادات',
+        toastInsufficientWrite: 'صلاحية التوكن غير كافية — يلزم Hugging Face Token بصلاحية Write',
+        toastSaveErr: (m) => `تعذّر حفظ الإعدادات: ${m}`,
+        toastFetchErr: (m) => `تعذّر جلب بعض البيانات: ${m}`,
+        toastRefreshed: 'تم تحديث الحالة والحسابات والملفات',
+        toastBadUsername: 'أدخل اسم حساب تيك توك صحيح',
+        toastDupAccount: (u) => `الحساب @${u} مضاف مسبقاً`,
+        toastAccountAdded: (u) => `تمت إضافة @${u} وسيتم فحصه فوراً!`,
+        toastAccountOn: (u) => `تم تفعيل مراقبة @${u} وسيُفحص فوراً`,
+        toastAccountOff: (u) => `تم إيقاف مراقبة @${u}`,
+        toastAccountDeleted: (u) => `تم حذف @${u} من القائمة`,
+        toastDispatchStarted: 'بدأ تشغيل فحص فوري على GitHub Actions!',
+        toastDispatchFail: (s) => `فشل التشغيل (HTTP ${s})`,
+        toastNeedGhToken: 'أضف GitHub Token من الإعدادات لتشغيل الفحص الفوري',
+        toastNeedGhHint: 'أضف GitHub Token لتشغيل تشغيلة جديدة فوراً، أو انتظر الجدولة التلقائية',
+        toastCheckAccountNow: (u) => `تم إرسال أمر فحص فوري لـ @${u} بدون انتظار دقيقتين!`,
+        toastCheckAllNow: 'تم إرسال أمر فحص وبدء تسجيل فوري بدون انتظار دقيقتين!',
+        toastCheckErr: 'خطأ أثناء إرسال أمر الفحص الفوري',
+        toastStopSent: (u) => `تم إرسال أمر إيقاف وحفظ تسجيل @${u} — سيتم الرفع خلال ~15–30 ثانية`,
+        toastStopAllSent: 'تم إرسال أمر إيقاف وحفظ لجميع التسجيلات النشطة',
+        toastCancelNeedGh: 'أضف GitHub Token من الإعدادات لتنفيذ الإلغاء القسري',
+        toastNoActiveRun: 'لا توجد تشغيلة نشطة حالياً',
+        toastCancelSent: (n) => `تم إرسال أمر الإلغاء القسري للتشغيلة #${n}`,
+        toastCancelFail: (s) => `تعذّر الإلغاء (HTTP ${s})`,
+        toastGhErr: 'خطأ أثناء الاتصال بـ GitHub',
+        toastSettingsSaved: 'تم حفظ الإعدادات',
+        toastTokensCleared: 'تم مسح التوكنات من المتصفح',
+        toastDownloadingMulti: (n) => `بدء تحميل ${n} ملف(ات) بالتتابع...`,
+        toastDeleteNeedWrite: 'صلاحية التوكن غير كافية — يلزم Hugging Face Write Token للحذف',
+        toastDeletedOne: (name) => `تم حذف ${name} بنجاح`,
+        toastDeletedMany: (n) => `تم حذف ${n} فيديوهات بنجاح`,
+        toastDeleteErr: (m) => `تعذّر حذف الفيديو: ${m}`,
+        toastCookiesNeedWrite: 'أضف Hugging Face Write Token أولاً واحفظ الإعدادات',
+        toastCookiesEmpty: 'الصق الكوكيز أو ارفع ملف cookies.txt أولاً',
+        toastCookiesInvalid: 'الملف لا يحتوي على أي أسطر كوكيز صالحة',
+        toastCookiesSaved: 'تم حفظ كوكيز TikTok بنجاح وسيعتمدها المراقب فوراً!',
+        toastCookiesErr: (m) => `تعذّر حفظ الكوكيز: ${m}`,
+        toastCookiesWriteReq: 'يلزم Hugging Face Token بصلاحية Write لحفظ الكوكيز',
+        toastCookiesFileLoaded: (name) => `تمت قراءة ${name} — اضغط «حفظ الكوكيز الآن»`,
+        confirmDelAccountTitle: (u) => `حذف الحساب @${u}`,
+        confirmDelAccountMsg: 'سيتم إزالة الحساب من قائمة المراقبة التلقائية. الفيديوهات المسجلة سابقاً ستبقى محفوظة في Dataset ولن تُحذف.',
+        confirmDelAccountBtn: 'نعم، حذف الحساب',
+        confirmDelVideoTitleOne: 'حذف الفيديو المسجّل',
+        confirmDelVideoTitleMany: (n) => `حذف ${n} فيديوهات`,
+        confirmDelVideoMsgOne: (name, sz) => `هل أنت متأكد من حذف الملف ${name} (${sz})؟`,
+        confirmDelVideoMsgMany: (n, sz) => `هل أنت متأكد من حذف ${n} فيديوهات محددة بإجمالي حجم ${sz}؟`,
+        confirmDelVideoNote: '⚠ لا يمكن التراجع عن الحذف — سيتم حذف الملف(ات) نهائياً من مستودع Hugging Face Dataset لتوفير المساحة.',
+        confirmDelVideoBtnOne: 'نعم، حذف الفيديو',
+        confirmDelVideoBtnMany: (n) => `نعم، حذف (${n})`,
+        confirmLegacyTitle: (n) => `التشغيلة #${n} قديمة`,
+        confirmLegacyMsgOne: (u, n) => `تشغيلة تسجيل @${u} (#${n}) بدأت قبل إضافة ميزة «الإيقاف مع الحفظ»، لذلك لا يمكن إيقافها بلطف مع رفع الفيديو من هنا.`,
+        confirmLegacyMsgAll: 'هذه التشغيلة بدأت قبل تفعيل ميزة «الإيقاف مع الحفظ»، ولا تستجيب لأمر الإيقاف اللطيف.',
+        confirmLegacyNote: '⚠️ إذا أردت الاحتفاظ بالفيديو الحالي، اضغط «تركه يكتمل ويُحفظ» وسيُرفع تلقائياً عند انتهاء البث. الإلغاء القسري قد يضيع الفيديو المسجّل في هذه الجلسة.',
+        confirmForceCancelBtn: 'إلغاء قسري على GitHub',
+        confirmKeepRunningBtn: 'تركه يكتمل ويُحفظ',
+        confirmStopTitleOne: (u) => `إيقاف وحفظ تسجيل @${u}`,
+        confirmStopMsgOne: 'سيتم إنهاء التسجيل بلطف وحفظ ورفع كل ما تم تسجيله حتى هذه اللحظة إلى Hugging Face Dataset.',
+        confirmStopTitleAll: 'إيقاف وحفظ جميع التسجيلات',
+        confirmStopMsgAll: 'سيتم إنهاء جميع التسجيلات النشطة بلطف ورفع كل ما سُجّل إلى Hugging Face Dataset قبل الإغلاق.',
+        confirmStopNote: '⏱ تستغرق عملية الإيقاف وبداية الرفع حوالي 15 إلى 30 ثانية.',
+        confirmStopBtnOne: 'إيقاف وحفظ الآن', confirmStopBtnAll: 'إيقاف وحفظ الكل',
+        confirmSaveCookiesTitle: 'حفظ كوكيز TikTok الجديدة',
+        confirmSaveCookiesMsg: (n) => `سيتم حفظ ${n} كوكي بشكل خاص داخل cookies.txt في مستودع Hugging Face الخاص بك (وليس في GitHub العام).`,
+        confirmSaveCookiesNote: 'سيقوم المراقب بتحميل الكوكيز الجديدة تلقائياً في الجولة القادمة خلال ~2 دقيقة بدون تعديل GitHub Secrets.'
+      },
+      en: {
+        pageTitle: 'TikTok Live Recorder Dashboard',
+        brandTitle: 'TikTok Live Recorder Monitor',
+        headerSubDefault: 'Multi-account monitoring • Auto-check every ~2 min',
+        headerSubCount: (n) => `${n} enabled account(s) • Auto-check every ~2 min`,
+        refresh15: 'Refresh: 15s', refresh30: 'Refresh: 30s', refresh60: 'Refresh: 1m', refreshManual: 'Manual refresh',
+        refreshTitle: 'Auto refresh', refreshBtn: 'Refresh', refreshBtnTitle: 'Refresh now (R)',
+        triggerBtn: 'Check & Start Now', triggerBtnTitle: 'Check live status and start recording immediately without waiting 2 min',
+        stopAllBtn: '⏹ Stop & Save All', stopAllBtnTitle: 'Gracefully stop all active recordings and upload recorded clips',
+        themeTitle: 'Toggle theme', settingsTitle: 'Settings & Connections',
+        langBtnLabel: 'عربي',
+        noticeTitle: 'Connect Hugging Face Token',
+        noticeBody: 'to manage tracked accounts, view live recording progress, and browse/download recorded videos.',
+        noticeSub: 'Stored only in your browser (localStorage). A Write token is required to add/toggle/delete accounts or videos.',
+        noticeBtn: 'Configure Now',
+        lastCheck: 'Last check:', cookiesValidity: 'Cookies:', daysUnit: (d) => `${d}d left`, expired: 'expired',
+        activeRunLink: (n) => `Run #${n} active ↗`, lastRunLink: (n) => `Last run #${n || ''} ↗`,
+        lastUiUpdate: 'Updated:',
+        badgeRecMulti: (n) => `Recording ${n} streams live`,
+        badgeRecSingle: 'Recording Live Now',
+        headRecMulti: (n) => `Recording ${n} accounts simultaneously without re-encoding`,
+        headRecSingle: (u) => `Recording @${u} at best available quality`,
+        timerLongest: 'Longest Active Stream', timerCurrentRec: 'Recording Duration',
+        badgeUploading: 'Recording Complete — Uploading',
+        headUploading: 'Uploading video to Hugging Face Dataset',
+        timerRecorded: 'Recorded Duration',
+        pillStopping: '⏹ Stopping & saving...', pillRecLive: '● Live', pillUploading: '↑ Uploading',
+        stopSaveBtn: '⏹ Stop & Save', sizeLabel: 'Size:', rateLabel: 'Rate:', calculating: 'Calculating...',
+        sessionPctLabel: 'Session limit used:',
+        legacyRunHint: (n) => `Legacy run (Run #${n}): auto-saves when stream ends`,
+        badgeMonitoring: 'Auto-Monitoring Active',
+        headMonitoring: (n) => `Checking ${n} account(s) every ~2 minutes`,
+        headMonitoringEmpty: 'Monitor running — add or enable an account',
+        timerNextCheck: 'Next Check In', timerMonitorState: 'Monitor Status',
+        roundNum: (n) => `Round #${n}`, activeWord: 'Active', checkingNow: 'Checking',
+        badgeRateLimited: 'Temporary Backoff', badgeError: 'Error Alert',
+        headRateLimited: 'TikTok returned a limit/check — retrying automatically later',
+        headErrorDefault: 'An error occurred in the last run', timerPaused: 'Paused',
+        badgeIdle: 'Waiting for Live Broadcast',
+        headIdle: (n) => `No active live streams across ${n} enabled account(s)`,
+        headIdleEmpty: 'No accounts enabled for monitoring',
+        autoStartHint: 'Recording starts automatically when a stream goes live',
+        kpiAccountsLabel: 'Tracked Accounts', kpiAccountsOne: '1 enabled account', kpiAccountsMany: 'enabled in parallel',
+        kpiCountLabel: 'Recorded Videos', kpiSizeLabel: 'Total Storage', kpiSizeSub: 'Original best quality (.mp4)',
+        kpiLastRunLabel: 'Last Monitor Run',
+        runStatusSuccess: 'Passed', runStatusCompleted: 'Done', runStatusRunning: 'Running', runStatusQueued: 'Queued',
+        accountsCardTitle: 'Tracked TikTok Accounts',
+        accountsCardHint: 'Enabled accounts record in parallel automatically (up to 3 streams)',
+        newAccountPlaceholder: 'Enter a TikTok username to track (e.g., @username)...',
+        addAccountBtn: '+ Add Account',
+        accountsLoading: 'Loading accounts...',
+        accountsNoToken: 'Enter your Hugging Face Token in Settings to manage tracked accounts.',
+        accountsEmpty: 'No accounts added yet.',
+        accountsEmptyHint: 'Add your first account above to start automatic monitoring.',
+        pillWaiting: 'Idle', pillPaused: '⏸ Paused', pillMonitoring: '● Monitoring', pillBackoff: '⚠ Backoff',
+        videosCountLabel: 'Videos:', neverChecked: 'Not checked yet',
+        switchTitle: 'Enable or pause monitoring for this account', enabledWord: 'Enabled', pausedWord: 'Paused',
+        checkNowBtn: 'Check Now', checkNowTitle: 'Check and start recording this account immediately',
+        videosBtn: 'Videos', deleteBtn: 'Delete',
+        videosCardTitle: 'Recorded Videos',
+        dlSelectedBtn: (n) => `Download Selected (${n})`, delSelectedBtn: (n) => `🗑 Delete Selected (${n})`,
+        copyAllBtn: 'Copy All Links', openDatasetBtn: 'Open Dataset ↗',
+        searchPlaceholder: 'Search filename, username, or date...',
+        allAccounts: 'All Accounts', allDates: 'All Dates',
+        sortNewest: 'Newest First', sortOldest: 'Oldest First', sortLargest: 'Largest First', sortSmallest: 'Smallest First',
+        viewCards: 'View: Cards', viewTable: 'View: Table',
+        selectAll: 'Select All', deselectAll: 'Deselect All',
+        downloadHintHtml: '💡 For fast direct downloads of private videos, make sure you are signed in to <code>huggingface.co</code> in this browser.',
+        videosLoading: 'Loading videos...',
+        videosNoToken: 'Enter your Hugging Face Token in Settings to view and download recordings',
+        videosNoTokenSub: 'Your dataset repository is Private.',
+        videosEmptyNone: 'No live recordings saved yet',
+        videosEmptyFilter: 'No videos match your search/filter',
+        videosEmptySub: 'Files appear here automatically after recording and upload complete.',
+        thAccount: 'Account', thFilename: 'Filename', thDate: 'Date', thSize: 'Size', thActions: 'Actions',
+        unknownDate: 'Unknown date', partLabel: (p) => `Part ${p}`, roomTitle: (id) => `Room ID: ${id}`,
+        dlBtn: 'Download', dlFullBtn: '⬇ Download Full', previewBtn: 'Preview', copyBtn: 'Copy',
+        deleteVideoTitle: 'Delete video', copiedLinkToast: 'Download link copied', copiedToast: 'Copied!',
+        copiedAllToast: (n) => `Copied ${n} link(s)`, copyFailToast: 'Auto-copy failed',
+        runsCardTitle: 'Monitor Run History (GitHub Actions)', allRunsBtn: 'All Runs ↗',
+        runsLoading: 'Loading run history...', runsEmpty: 'No workflow runs yet.',
+        runSuccess: 'Success', runRunning: 'Running', runQueued: 'Queued',
+        runSchedule: 'Scheduled (cron)', runManual: 'Manual', logsBtn: 'Logs ↗',
+        footerHtml: (url) => `Static dashboard hosted free on GitHub Pages • Data is read and saved directly to your private <a id="footerDatasetLink" href="${url}" target="_blank" rel="noopener">Hugging Face Dataset</a> with no backend server.`,
+        settingsModalTitle: 'Connection & Settings', cfgLangLabel: 'Language / اللغة',
+        cfgHfTokenLabel: 'Hugging Face Token (required for monitoring, management & downloads)',
+        cfgHfTokenHintHtml: 'Read token is enough for viewing; a <strong>Write Token</strong> from <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">Hugging Face Settings</a> is required to add/pause/delete accounts or videos. Stored locally in your browser only.',
+        cfgGhTokenLabel: 'GitHub Token (optional — for "Check & Start Now")',
+        cfgGhTokenHint: 'Only needed to trigger immediate workflow runs (workflow_dispatch).',
+        cfgHfRepoLabel: 'Dataset ID (HF_REPO_ID)', cfgHfFolderLabel: 'Videos Folder (HF_FOLDER)',
+        cfgCookiesLabel: '🍪 Update TikTok Cookies (TIKTOK_COOKIES)',
+        cookiesDefaultHintHtml: 'Cookies are stored privately inside <code>cookies.txt</code> in your Hugging Face Dataset (never in your browser or public GitHub repo) and reloaded automatically without editing GitHub Secrets.',
+        uploadCookiesFileBtn: '📂 Upload cookies.txt', saveCookiesBtn: 'Save Cookies Now',
+        clearTokensBtn: 'Clear Tokens from Browser', cancelBtn: 'Cancel', saveSettingsBtn: 'Save & Refresh',
+        previewHint: 'If private video playback fails, sign in to huggingface.co in this browser or click Download.',
+        previewDownloadBtn: 'Download Full Video',
+        confirmDefaultTitle: 'Confirm Action', confirmDefaultOk: 'Confirm',
+        cookieSrcSite: 'from dashboard', cookieSrcSecret: 'from GitHub Secret',
+        cookieNone: 'No cookies', cookieWaiting: 'Pending check',
+        cookieExpired: (s) => `Expired ${s ? `(${s})` : ''}`,
+        cookieExpiring: (d, s) => `⚠ ${d}d left ${s ? `(${s})` : ''}`,
+        cookieValid: (d, s) => `✓ Valid (${d}d) ${s ? `• ${s}` : ''}`,
+        cookieNoSession: (n) => `Detected ${n} cookie line(s) but no <code>sessionid</code> — export Netscape cookies while logged in.`,
+        cookieFoundDays: (n, d) => `Detected ${n} cookies • sessionid valid for ~${d} days.`,
+        cookieFoundNoDays: (n) => `Detected ${n} cookies (includes sessionid), ready to save.`,
+        relNow: 'Just now', relInSec: (s) => `in ${s}s`, relInMin: (m) => `in ${m}m`,
+        relSecAgo: (s) => `${s}s ago`, relMinAgo: (m) => `${m}m ago`,
+        relHrAgo: (h) => `${h}h ago`, relDayAgo: (d) => `${d}d ago`,
+        dateLocale: 'en-US',
+        toastNeedHfWrite: 'Add a Hugging Face Write Token in Settings first',
+        toastInsufficientWrite: 'Insufficient token permissions — a Hugging Face Write Token is required',
+        toastSaveErr: (m) => `Failed to save settings: ${m}`,
+        toastFetchErr: (m) => `Failed to fetch some data: ${m}`,
+        toastRefreshed: 'Status, accounts, and videos refreshed',
+        toastBadUsername: 'Enter a valid TikTok username',
+        toastDupAccount: (u) => `@${u} is already in the list`,
+        toastAccountAdded: (u) => `Added @${u} — checking immediately!`,
+        toastAccountOn: (u) => `Enabled @${u} — checking immediately`,
+        toastAccountOff: (u) => `Paused monitoring for @${u}`,
+        toastAccountDeleted: (u) => `Removed @${u} from monitoring list`,
+        toastDispatchStarted: 'Triggered an immediate run on GitHub Actions!',
+        toastDispatchFail: (s) => `Trigger failed (HTTP ${s})`,
+        toastNeedGhToken: 'Add a GitHub Token in Settings to start an immediate check',
+        toastNeedGhHint: 'Add a GitHub Token to launch a new run immediately, or wait for the next schedule',
+        toastCheckAccountNow: (u) => `Sent immediate check signal for @${u}!`,
+        toastCheckAllNow: 'Sent immediate check & record signal!',
+        toastCheckErr: 'Error sending immediate check signal',
+        toastStopSent: (u) => `Stop & save signal sent for @${u} — upload starts within ~15–30s`,
+        toastStopAllSent: 'Stop & save signal sent for all active recordings',
+        toastCancelNeedGh: 'Add a GitHub Token in Settings to force-cancel',
+        toastNoActiveRun: 'No active workflow run right now',
+        toastCancelSent: (n) => `Force-cancel sent for Run #${n}`,
+        toastCancelFail: (s) => `Cancel failed (HTTP ${s})`,
+        toastGhErr: 'Error connecting to GitHub',
+        toastSettingsSaved: 'Settings saved',
+        toastTokensCleared: 'Tokens cleared from browser',
+        toastDownloadingMulti: (n) => `Starting sequential download of ${n} file(s)...`,
+        toastDeleteNeedWrite: 'Insufficient token permissions — a Hugging Face Write Token is required to delete',
+        toastDeletedOne: (name) => `Deleted ${name}`,
+        toastDeletedMany: (n) => `Deleted ${n} video(s)`,
+        toastDeleteErr: (m) => `Failed to delete video: ${m}`,
+        toastCookiesNeedWrite: 'Add a Hugging Face Write Token in Settings first',
+        toastCookiesEmpty: 'Paste cookies or upload cookies.txt first',
+        toastCookiesInvalid: 'No valid cookie lines found',
+        toastCookiesSaved: 'TikTok cookies saved and will reload automatically!',
+        toastCookiesErr: (m) => `Failed to save cookies: ${m}`,
+        toastCookiesWriteReq: 'A Hugging Face Write Token is required to save cookies',
+        toastCookiesFileLoaded: (name) => `Loaded ${name} — click "Save Cookies Now"`,
+        confirmDelAccountTitle: (u) => `Remove @${u}`,
+        confirmDelAccountMsg: 'This account will be removed from automatic monitoring. Previously saved videos remain safe in your Dataset.',
+        confirmDelAccountBtn: 'Yes, Remove',
+        confirmDelVideoTitleOne: 'Delete Recorded Video',
+        confirmDelVideoTitleMany: (n) => `Delete ${n} Videos`,
+        confirmDelVideoMsgOne: (name, sz) => `Are you sure you want to delete ${name} (${sz})?`,
+        confirmDelVideoMsgMany: (n, sz) => `Are you sure you want to delete ${n} selected videos (${sz} total)?`,
+        confirmDelVideoNote: '⚠ This cannot be undone — files will be permanently deleted from your Hugging Face Dataset.',
+        confirmDelVideoBtnOne: 'Yes, Delete Video',
+        confirmDelVideoBtnMany: (n) => `Yes, Delete (${n})`,
+        confirmLegacyTitle: (n) => `Legacy Run #${n}`,
+        confirmLegacyMsgOne: (u, n) => `Run #${n} for @${u} started before graceful Stop & Save was added, so it cannot stop gently and upload from here.`,
+        confirmLegacyMsgAll: 'This run started before graceful Stop & Save was added and does not respond to soft-stop signals.',
+        confirmLegacyNote: '⚠️ To keep the current video, choose "Keep Running & Save" so it uploads automatically when the live ends. Force-canceling may discard unsaved footage.',
+        confirmForceCancelBtn: 'Force Cancel on GitHub',
+        confirmKeepRunningBtn: 'Keep Running & Save',
+        confirmStopTitleOne: (u) => `Stop & Save @${u}`,
+        confirmStopMsgOne: 'Recording will stop gracefully, finalize as .mp4, and upload everything recorded so far to Hugging Face Dataset.',
+        confirmStopTitleAll: 'Stop & Save All Recordings',
+        confirmStopMsgAll: 'All active recordings will stop gracefully and upload everything recorded so far to Hugging Face Dataset.',
+        confirmStopNote: '⏱ Stopping and starting upload takes about 15–30 seconds.',
+        confirmStopBtnOne: 'Stop & Save Now', confirmStopBtnAll: 'Stop & Save All',
+        confirmSaveCookiesTitle: 'Save New TikTok Cookies',
+        confirmSaveCookiesMsg: (n) => `${n} cookies will be saved privately in cookies.txt inside your Hugging Face Dataset (not in the public GitHub repo).`,
+        confirmSaveCookiesNote: 'The monitor will reload them automatically on the next check (~2 min) without editing GitHub Secrets.'
+      }
+    };
+
+    function t(key, ...args) {
+      const lang = config.lang === 'en' ? 'en' : 'ar';
+      const val = I18N[lang]?.[key] ?? I18N.ar[key];
+      return typeof val === 'function' ? val(...args) : val;
+    }
+
+    function applyLanguage() {
+      const lang = config.lang === 'en' ? 'en' : 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+      document.title = t('pageTitle');
+
+      const setText = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = t(key); };
+      const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+      const setAttr = (id, attr, val) => { const el = document.getElementById(id); if (el) el.setAttribute(attr, val); };
+
+      setText('brandTitle', 'brandTitle');
+      setText('langBtn', 'langBtnLabel');
+      setAttr('refreshIntervalSelect', 'title', t('refreshTitle'));
+      const rSel = document.getElementById('refreshIntervalSelect');
+      if (rSel && rSel.options.length === 4) {
+        rSel.options[0].text = t('refresh15');
+        rSel.options[1].text = t('refresh30');
+        rSel.options[2].text = t('refresh60');
+        rSel.options[3].text = t('refreshManual');
+      }
+      const refreshBtn = document.getElementById('refreshBtn');
+      if (refreshBtn) {
+        refreshBtn.setAttribute('title', t('refreshBtnTitle'));
+        const icon = refreshBtn.querySelector('svg');
+        refreshBtn.innerHTML = '';
+        if (icon) refreshBtn.appendChild(icon);
+        refreshBtn.appendChild(document.createTextNode(' ' + t('refreshBtn')));
+      }
+      const trigBtn = document.getElementById('triggerBtn');
+      if (trigBtn) {
+        trigBtn.setAttribute('title', t('triggerBtnTitle'));
+        const icon = trigBtn.querySelector('svg');
+        trigBtn.innerHTML = '';
+        if (icon) trigBtn.appendChild(icon);
+        trigBtn.appendChild(document.createTextNode(' ' + t('triggerBtn')));
+      }
+      setText('stopAllBtn', 'stopAllBtn');
+      setAttr('stopAllBtn', 'title', t('stopAllBtnTitle'));
+      setAttr('themeBtn', 'title', t('themeTitle'));
+      setAttr('settingsBtn', 'title', t('settingsTitle'));
+
+      setText('tokenNoticeTitle', 'noticeTitle');
+      setText('tokenNoticeBody', 'noticeBody');
+      setText('tokenNoticeSub', 'noticeSub');
+      setText('openSettingsFromBanner', 'noticeBtn');
+
+      setText('kpiAccountsLabel', 'kpiAccountsLabel');
+      setText('kpiCountLabel', 'kpiCountLabel');
+      setText('kpiSizeLabel', 'kpiSizeLabel');
+      setText('kpiSizeSub', 'kpiSizeSub');
+      setText('kpiLastRunLabel', 'kpiLastRunLabel');
+
+      setText('accountsCardTitle', 'accountsCardTitle');
+      setText('accountsCardHint', 'accountsCardHint');
+      setAttr('newAccountInput', 'placeholder', t('newAccountPlaceholder'));
+      setText('addAccountBtn', 'addAccountBtn');
+
+      setText('videosCardTitle', 'videosCardTitle');
+      setText('copyAllLinksBtn', 'copyAllBtn');
+      setText('datasetLink', 'openDatasetBtn');
+      setAttr('searchInput', 'placeholder', t('searchPlaceholder'));
+      const sortSel = document.getElementById('sortSelect');
+      if (sortSel && sortSel.options.length === 4) {
+        sortSel.options[0].text = t('sortNewest');
+        sortSel.options[1].text = t('sortOldest');
+        sortSel.options[2].text = t('sortLargest');
+        sortSel.options[3].text = t('sortSmallest');
+      }
+      setText('viewToggleBtn', config.viewMode === 'grid' ? 'viewCards' : 'viewTable');
+      setHtml('downloadHint', t('downloadHintHtml'));
+
+      setText('runsCardTitle', 'runsCardTitle');
+      setText('actionsLink', 'allRunsBtn');
+      setHtml('footerText', t('footerHtml', `https://huggingface.co/datasets/${config.hfRepo}`));
+
+      setText('settingsModalTitle', 'settingsModalTitle');
+      setText('cfgLangLabel', 'cfgLangLabel');
+      const cfgLangSel = document.getElementById('cfgLangSelect');
+      if (cfgLangSel) cfgLangSel.value = lang;
+      setText('cfgHfTokenLabel', 'cfgHfTokenLabel');
+      setHtml('cfgHfTokenHint', t('cfgHfTokenHintHtml'));
+      setText('cfgGhTokenLabel', 'cfgGhTokenLabel');
+      setText('cfgGhTokenHint', 'cfgGhTokenHint');
+      setText('cfgHfRepoLabel', 'cfgHfRepoLabel');
+      setText('cfgHfFolderLabel', 'cfgHfFolderLabel');
+      setText('cfgCookiesLabel', 'cfgCookiesLabel');
+      setText('uploadCookiesFileBtn', 'uploadCookiesFileBtn');
+      setText('saveCookiesBtn', 'saveCookiesBtn');
+      setText('clearTokensBtn', 'clearTokensBtn');
+      setText('cancelSettingsBtn', 'cancelBtn');
+      setText('saveSettingsBtn', 'saveSettingsBtn');
+      setText('previewHint', 'previewHint');
+      setText('previewDownloadLink', 'previewDownloadBtn');
+      setText('confirmCancelBtn', 'cancelBtn');
+
+      updateCookieHealthBadge();
+      previewCookiesInput(document.getElementById('cfgCookiesText')?.value || '');
+      renderAccountFilterOptions();
+      renderHero();
+      renderKpis();
+      renderAccounts();
+      renderVideos();
+      renderRuns();
+    }
 
     const STORAGE_KEY = 'tiktok_recorder_dashboard_v2';
     let config = loadConfig();
@@ -757,7 +1245,7 @@
       }, ms);
     }
 
-    function openConfirmModal({ title, message, note = '', icon = '⏹', iconType = 'danger', confirmText = 'تأكيد', confirmClass = 'btn-danger', cancelText = 'إلغاء' }) {
+    function openConfirmModal({ title, message, note = '', icon = '⏹', iconType = 'danger', confirmText = t('confirmDefaultOk'), confirmClass = 'btn-danger', cancelText = t('cancelBtn') }) {
       document.getElementById('confirmTitle').textContent = title;
       document.getElementById('confirmMessage').textContent = message;
       const iconEl = document.getElementById('confirmIcon');
@@ -839,18 +1327,18 @@
       const diff = Math.floor((Date.now() - d.getTime()) / 1000);
       if (diff < 0) {
         const fwd = Math.abs(diff);
-        return fwd < 60 ? `بعد ${fwd}ث` : `بعد ${Math.floor(fwd / 60)}د`;
+        return fwd < 60 ? t('relInSec', fwd) : t('relInMin', Math.floor(fwd / 60));
       }
-      if (diff < 15) return 'الآن';
-      if (diff < 60) return `منذ ${diff} ثانية`;
-      if (diff < 3600) return `منذ ${Math.floor(diff / 60)} دقيقة`;
-      if (diff < 86400) return `منذ ${Math.floor(diff / 3600)} ساعة`;
-      return `منذ ${Math.floor(diff / 86400)} يوم`;
+      if (diff < 15) return t('relNow');
+      if (diff < 60) return t('relSecAgo', diff);
+      if (diff < 3600) return t('relMinAgo', Math.floor(diff / 60));
+      if (diff < 86400) return t('relHrAgo', Math.floor(diff / 3600));
+      return t('relDayAgo', Math.floor(diff / 86400));
     }
 
     function formatExactDate(date) {
       if (!date || isNaN(date)) return '—';
-      return date.toLocaleString('ar-MA', {
+      return date.toLocaleString(t('dateLocale'), {
         year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
       });
     }
@@ -938,7 +1426,7 @@
 
     async function saveHfConfig(nextAccounts, successMsg, extraFields = {}) {
       if (!config.hfToken) {
-        showToast('أضف Hugging Face Write Token أولاً من الإعدادات');
+        showToast(t('toastNeedHfWrite'), 'warning');
         openModal('settingsModal');
         return false;
       }
@@ -967,7 +1455,7 @@
         });
 
         if (resp.status === 401 || resp.status === 403) {
-          showToast('صلاحية التوكن غير كافية — يلزم Hugging Face Token بصلاحية Write');
+          showToast(t('toastInsufficientWrite'), 'error');
           return false;
         }
         if (!resp.ok) {
@@ -983,7 +1471,7 @@
         if (successMsg) showToast(successMsg, 'success');
         return true;
       } catch (e) {
-        showToast(`تعذّر حفظ الإعدادات: ${e.message}`);
+        showToast(t('toastSaveErr', e.message), 'error');
         return false;
       } finally {
         isSavingConfig = false;
@@ -1070,8 +1558,8 @@
       const enabledCount = trackedAccounts.filter(a => a.enabled).length;
 
       document.getElementById('headerSummary').textContent = config.hfToken
-        ? `${enabledCount} حساب مفعّل للمراقبة • فحص تلقائي كل ~2 دقيقة`
-        : 'مراقبة متعددة الحسابات • فحص تلقائي كل ~2 دقيقة';
+        ? t('headerSubCount', enabledCount)
+        : t('headerSubDefault');
 
       document.getElementById('stopAllBtn').classList.toggle('hidden', !activeStreams.some(s => s.state === 'recording'));
 
@@ -1086,19 +1574,19 @@
 
       const metaParts = [];
       if (liveStatus?.last_check_at) {
-        metaParts.push(`<span>آخر فحص: <strong>${formatRelative(liveStatus.last_check_at)}</strong></span>`);
+        metaParts.push(`<span>${t('lastCheck')} <strong>${formatRelative(liveStatus.last_check_at)}</strong></span>`);
       }
       if (liveStatus?.sessionid_days_left !== null && liveStatus?.sessionid_days_left !== undefined) {
         const d = Number(liveStatus.sessionid_days_left);
         const col = d <= 7 ? 'var(--danger)' : (d <= 21 ? 'var(--warning)' : 'var(--success)');
-        metaParts.push(`<span style="color:${col};font-weight:600;">صلاحية الكوكيز: ${d > 0 ? `${d} يوم` : 'منتهية'}</span>`);
+        metaParts.push(`<span style="color:${col};font-weight:600;">${t('cookiesValidity')} ${d > 0 ? t('daysUnit', d) : t('expired')}</span>`);
       }
       if (activeRun) {
-        metaParts.push(`<a href="${activeRun.html_url}" target="_blank" rel="noopener" style="color:var(--info);font-weight:600;text-decoration:none;">تشغيلة #${activeRun.run_number} نشطة ↗</a>`);
+        metaParts.push(`<a href="${activeRun.html_url}" target="_blank" rel="noopener" style="color:var(--info);font-weight:600;text-decoration:none;">${t('activeRunLink', activeRun.run_number)}</a>`);
       } else if (liveStatus?.run_url) {
-        metaParts.push(`<a href="${liveStatus.run_url}" target="_blank" rel="noopener" style="color:var(--text-muted);text-decoration:none;">آخر تشغيلة #${liveStatus.run_number || ''} ↗</a>`);
+        metaParts.push(`<a href="${liveStatus.run_url}" target="_blank" rel="noopener" style="color:var(--text-muted);text-decoration:none;">${t('lastRunLink', liveStatus.run_number)}</a>`);
       }
-      metaParts.push(`<span>آخر تحديث للوحة: <strong>${lastFetchTime ? lastFetchTime.toLocaleTimeString('ar-MA') : '—'}</strong></span>`);
+      metaParts.push(`<span>${t('lastUiUpdate')} <strong>${lastFetchTime ? lastFetchTime.toLocaleTimeString(t('dateLocale')) : '—'}</strong></span>`);
       meta.innerHTML = metaParts.join('');
 
       if (activeStreams.length > 0) {
@@ -1110,17 +1598,17 @@
           : (primary.elapsed_seconds || 0);
 
         if (recCount > 0) {
-          badgeText.textContent = recCount > 1 ? `جاري تسجيل ${recCount} بثوث بالتوازي` : 'جاري التسجيل الآن مباشرة';
+          badgeText.textContent = recCount > 1 ? t('badgeRecMulti', recCount) : t('badgeRecSingle');
           heading.textContent = recCount > 1
-            ? `يتم الآن تسجيل ${recCount} حسابات في نفس الوقت بدون إعادة ترميز`
-            : `يتم تسجيل بث @${primary.username || ''} بأعلى جودة متاحة`;
-          timerLabel.textContent = recCount > 1 ? 'أطول تسجيل نشط' : 'مدة التسجيل الحالية';
+            ? t('headRecMulti', recCount)
+            : t('headRecSingle', primary.username || '');
+          timerLabel.textContent = recCount > 1 ? t('timerLongest') : t('timerCurrentRec');
           timerValue.textContent = formatDuration(elapsed);
           timerSub.textContent = formatBytes(primary.file_size_bytes || 0);
         } else {
-          badgeText.textContent = 'اكتمل التسجيل — جاري الرفع';
-          heading.textContent = 'يتم رفع الفيديو الآن إلى Hugging Face Dataset';
-          timerLabel.textContent = 'المدة المسجلة';
+          badgeText.textContent = t('badgeUploading');
+          heading.textContent = t('headUploading');
+          timerLabel.textContent = t('timerRecorded');
           timerValue.textContent = formatDuration(primary.elapsed_seconds || 0);
           timerSub.textContent = formatBytes(primary.file_size_bytes || 0);
         }
@@ -1139,66 +1627,60 @@
             <div class="active-stream-card">
               <div class="active-stream-head">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span class="pill ${isStopping ? 'pill-queued' : (isRec ? 'pill-failed' : 'pill-running')}">${isStopping ? '⏹ تم طلب الإيقاف والحفظ...' : (isRec ? '● تسجيل حي' : '↑ جاري الرفع')}</span>
+                  <span class="pill ${isStopping ? 'pill-queued' : (isRec ? 'pill-failed' : 'pill-running')}">${isStopping ? t('pillStopping') : (isRec ? t('pillRecLive') : t('pillUploading'))}</span>
                   <strong class="ltr">@${escapeHtml(s.username || '—')}</strong>
                   <span style="font-size:0.78rem;color:var(--text-dim);" class="ltr">${escapeHtml(s.current_file || '')}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;">
                   <strong class="ltr" style="font-variant-numeric:tabular-nums;">${formatDuration(sElapsed)}</strong>
-                  ${isRec && !isStopping ? `<button class="btn btn-danger btn-sm" onclick="stopRecordingAccount('${escapeAttr(s.username)}')">⏹ إيقاف وحفظ</button>` : ''}
+                  ${isRec && !isStopping ? `<button class="btn btn-danger btn-sm" onclick="stopRecordingAccount('${escapeAttr(s.username)}')">${t('stopSaveBtn')}</button>` : ''}
                 </div>
               </div>
               <div class="progress-bar">
                 <div class="progress-fill ${isRec ? '' : 'uploading'}" style="width:${pct}%"></div>
               </div>
               <div class="stream-stats">
-                <span>الحجم: <strong>${formatBytes(s.file_size_bytes || 0)}</strong></span>
-                <span>المعدل: <strong>${s.bitrate_mb_per_min ? `${s.bitrate_mb_per_min} MB/min` : 'جاري الحساب...'}</strong></span>
-                <span>النسبة من حد الجلسة: <strong>${pct.toFixed(1)}%</strong></span>
-                ${isLegacyRun ? `<span style="color:var(--warning);">تشغيلة سابقة (Run #${liveStatus.run_number}): تُحفظ تلقائياً فور انتهاء البث</span>` : ''}
+                <span>${t('sizeLabel')} <strong>${formatBytes(s.file_size_bytes || 0)}</strong></span>
+                <span>${t('rateLabel')} <strong>${s.bitrate_mb_per_min ? `${s.bitrate_mb_per_min} MB/min` : t('calculating')}</strong></span>
+                <span>${t('sessionPctLabel')} <strong>${pct.toFixed(1)}%</strong></span>
+                ${isLegacyRun ? `<span style="color:var(--warning);">${t('legacyRunHint', liveStatus.run_number)}</span>` : ''}
               </div>
             </div>`;
         }).join('');
       } else if (st === 'monitoring') {
         streamsWrap.classList.add('hidden');
-        badgeText.textContent = 'المراقبة التلقائية نشطة';
-        heading.textContent = enabledCount > 0
-          ? `تتم مراقبة ${enabledCount} حساب(ات) كل ~2 دقيقة`
-          : 'المراقبة تعمل الآن — أضف أو فعّل حساباً';
-        timerLabel.textContent = liveStatus?.next_check_at ? 'الفحص القادم' : 'حالة المراقب';
+        badgeText.textContent = t('badgeMonitoring');
+        heading.textContent = enabledCount > 0 ? t('headMonitoring', enabledCount) : t('headMonitoringEmpty');
+        timerLabel.textContent = liveStatus?.next_check_at ? t('timerNextCheck') : t('timerMonitorState');
         if (liveStatus?.next_check_at) {
           const left = Math.max(0, Math.floor((new Date(liveStatus.next_check_at).getTime() - Date.now()) / 1000));
           timerValue.textContent = formatDuration(left);
-          timerSub.textContent = `الجولة #${liveStatus.check_count || 1}`;
+          timerSub.textContent = t('roundNum', liveStatus.check_count || 1);
         } else {
-          timerValue.textContent = 'نشط';
-          timerSub.textContent = activeRun ? `Run #${activeRun.run_number}` : 'جاري التحقق';
+          timerValue.textContent = t('activeWord');
+          timerSub.textContent = activeRun ? `Run #${activeRun.run_number}` : t('checkingNow');
         }
       } else if (st === 'rate_limited' || st === 'error') {
         streamsWrap.classList.add('hidden');
-        badgeText.textContent = st === 'rate_limited' ? 'تراجع مؤقت لتجنب الحظر' : 'تنبيه خطأ';
-        heading.textContent = st === 'rate_limited'
-          ? 'طلب TikTok تحققاً أو تقييداً مؤقتاً — سيعاود النظام تلقائياً'
-          : (liveStatus?.last_error || 'حدث خطأ في آخر تشغيلة');
-        timerLabel.textContent = 'الحالة';
-        timerValue.textContent = 'توقف مؤقت';
+        badgeText.textContent = st === 'rate_limited' ? t('badgeRateLimited') : t('badgeError');
+        heading.textContent = st === 'rate_limited' ? t('headRateLimited') : (liveStatus?.last_error || t('headErrorDefault'));
+        timerLabel.textContent = t('timerMonitorState');
+        timerValue.textContent = t('timerPaused');
         timerSub.textContent = liveStatus?.status_detail || '';
       } else {
         streamsWrap.classList.add('hidden');
-        badgeText.textContent = 'في انتظار بدء بث مباشر';
-        heading.textContent = enabledCount > 0
-          ? `لا يوجد بث مباشر الآن على الحسابات المفعّلة (${enabledCount})`
-          : 'لا توجد حسابات مفعّلة للمراقبة حالياً';
-        timerLabel.textContent = 'مدة التسجيل الحالية';
+        badgeText.textContent = t('badgeIdle');
+        heading.textContent = enabledCount > 0 ? t('headIdle', enabledCount) : t('headIdleEmpty');
+        timerLabel.textContent = t('timerCurrentRec');
         timerValue.textContent = '00:00:00';
-        timerSub.textContent = 'سيبدأ التسجيل تلقائياً فور فتح أي بث';
+        timerSub.textContent = t('autoStartHint');
       }
     }
 
     function renderKpis() {
       const enabledCount = trackedAccounts.filter(a => a.enabled).length;
       document.getElementById('kpiAccounts').textContent = config.hfToken ? `${enabledCount} / ${trackedAccounts.length}` : '—';
-      document.getElementById('kpiAccountsSub').textContent = enabledCount === 1 ? 'حساب واحد مفعّل' : 'حسابات مفعّلة بالتوازي';
+      document.getElementById('kpiAccountsSub').textContent = enabledCount === 1 ? t('kpiAccountsOne') : t('kpiAccountsMany');
 
       const totalBytes = allVideos.reduce((sum, v) => sum + v.sizeBytes, 0);
       document.getElementById('kpiCount').textContent = config.hfToken ? allVideos.length : '—';
@@ -1206,7 +1688,7 @@
 
       if (ghRuns.length > 0) {
         const last = ghRuns[0];
-        const map = { completed: last.conclusion === 'success' ? 'نجحت' : (last.conclusion || 'مكتملة'), in_progress: 'قيد التشغيل', queued: 'في الانتظار' };
+        const map = { completed: last.conclusion === 'success' ? t('runStatusSuccess') : (last.conclusion || t('runStatusCompleted')), in_progress: t('runStatusRunning'), queued: t('runStatusQueued') };
         document.getElementById('kpiLastRun').textContent = map[last.status] || last.status;
         document.getElementById('kpiLastRunSub').textContent = `Run #${last.run_number} • ${formatRelative(last.updated_at || last.created_at)}`;
       }
@@ -1217,12 +1699,12 @@
       document.getElementById('accountsCountPill').textContent = trackedAccounts.length;
 
       if (!config.hfToken) {
-        container.innerHTML = `<div class="empty-state"><p>أدخل Hugging Face Token من الإعدادات لإدارة الحسابات المراقَبة.</p></div>`;
+        container.innerHTML = `<div class="empty-state"><p>${t('accountsNoToken')}</p></div>`;
         return;
       }
 
       if (trackedAccounts.length === 0) {
-        container.innerHTML = `<div class="empty-state"><p>لا توجد حسابات مضافة بعد.</p><small>أضف أول حساب من الحقل أعلاه ليبدأ النظام بمراقبته تلقائياً.</small></div>`;
+        container.innerHTML = `<div class="empty-state"><p>${t('accountsEmpty')}</p><small>${t('accountsEmptyHint')}</small></div>`;
         return;
       }
 
@@ -1235,15 +1717,15 @@
         let state = acc.enabled ? (stObj.state || 'idle') : 'paused';
         if ((state === 'recording' || state === 'uploading' || state === 'monitoring') && !activeRun) state = 'idle';
 
-        let pillHtml = `<span class="pill pill-muted">في الانتظار</span>`;
-        if (!acc.enabled) pillHtml = `<span class="pill pill-muted">⏸ متوقف</span>`;
-        else if (state === 'recording') pillHtml = `<span class="pill pill-failed">● تسجيل حي</span>`;
-        else if (state === 'uploading') pillHtml = `<span class="pill pill-running">↑ جاري الرفع</span>`;
-        else if (state === 'monitoring') pillHtml = `<span class="pill pill-success">● يراقب</span>`;
-        else if (state === 'rate_limited') pillHtml = `<span class="pill pill-queued">⚠ تراجع مؤقت</span>`;
+        let pillHtml = `<span class="pill pill-muted">${t('pillWaiting')}</span>`;
+        if (!acc.enabled) pillHtml = `<span class="pill pill-muted">${t('pillPaused')}</span>`;
+        else if (state === 'recording') pillHtml = `<span class="pill pill-failed">${t('pillRecLive')}</span>`;
+        else if (state === 'uploading') pillHtml = `<span class="pill pill-running">${t('pillUploading')}</span>`;
+        else if (state === 'monitoring') pillHtml = `<span class="pill pill-success">${t('pillMonitoring')}</span>`;
+        else if (state === 'rate_limited') pillHtml = `<span class="pill pill-queued">${t('pillBackoff')}</span>`;
 
         const videoCount = allVideos.filter(v => (v.username || '').toLowerCase() === u.toLowerCase()).length;
-        const lastCheck = stObj.last_check_at ? formatRelative(stObj.last_check_at) : 'لم يُفحص بعد';
+        const lastCheck = stObj.last_check_at ? formatRelative(stObj.last_check_at) : t('neverChecked');
 
         return `
           <div class="account-card ${state === 'recording' ? 'is-recording' : ''} ${!acc.enabled ? 'is-paused' : ''}">
@@ -1254,22 +1736,22 @@
               ${pillHtml}
             </div>
             <div class="account-meta">
-              <span>الفيديوهات: <strong>${videoCount}</strong></span>
-              <span>آخر فحص: <strong>${lastCheck}</strong></span>
+              <span>${t('videosCountLabel')} <strong>${videoCount}</strong></span>
+              <span>${t('lastCheck')} <strong>${lastCheck}</strong></span>
               ${stObj.status_detail && acc.enabled ? `<span class="ltr">${escapeHtml(stObj.status_detail)}</span>` : ''}
             </div>
             <div class="account-actions">
-              <label class="switch" title="تفعيل أو إيقاف مراقبة هذا الحساب">
+              <label class="switch" title="${escapeAttr(t('switchTitle'))}">
                 <input type="checkbox" ${acc.enabled ? 'checked' : ''} onchange="toggleAccount('${escapeAttr(u)}', this.checked)" />
                 <span class="slider"></span>
-                <span>${acc.enabled ? 'مفعّل' : 'متوقف'}</span>
+                <span>${acc.enabled ? t('enabledWord') : t('pausedWord')}</span>
               </label>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${state === 'recording'
-                  ? `<button class="btn btn-danger btn-sm" onclick="stopRecordingAccount('${escapeAttr(u)}')">⏹ إيقاف وحفظ</button>`
-                  : (acc.enabled ? `<button class="btn btn-primary btn-sm" onclick="triggerWorkflowNow('${escapeAttr(u)}')" title="فحص وبدء تسجيل هذا الحساب الآن بدون انتظار دقيقتين">تحقق الآن</button>` : '')}
-                <button class="btn btn-sm" onclick="filterVideosByAccount('${escapeAttr(u)}')">الفيديوهات</button>
-                <button class="btn btn-danger btn-sm" onclick="removeAccount('${escapeAttr(u)}')" title="حذف الحساب">حذف</button>
+                  ? `<button class="btn btn-danger btn-sm" onclick="stopRecordingAccount('${escapeAttr(u)}')">${t('stopSaveBtn')}</button>`
+                  : (acc.enabled ? `<button class="btn btn-primary btn-sm" onclick="triggerWorkflowNow('${escapeAttr(u)}')" title="${escapeAttr(t('checkNowTitle'))}">${t('checkNowBtn')}</button>` : '')}
+                <button class="btn btn-sm" onclick="filterVideosByAccount('${escapeAttr(u)}')">${t('videosBtn')}</button>
+                <button class="btn btn-danger btn-sm" onclick="removeAccount('${escapeAttr(u)}')" title="${escapeAttr(t('deleteBtn'))}">${t('deleteBtn')}</button>
               </div>
             </div>
           </div>`;
@@ -1283,7 +1765,7 @@
       trackedAccounts.forEach(a => names.add(a.username));
       allVideos.forEach(v => { if (v.username) names.add(v.username); });
 
-      const opts = ['<option value="all">كل الحسابات</option>'];
+      const opts = [`<option value="all">${t('allAccounts')}</option>`];
       [...names].sort().forEach(name => {
         opts.push(`<option value="${escapeAttr(name)}">@${escapeHtml(name)}</option>`);
       });
@@ -1295,7 +1777,7 @@
         const curDate = dateSel.value;
         const dates = new Set();
         allVideos.forEach(v => { if (v.dateFolder) dates.add(v.dateFolder); });
-        const dOpts = ['<option value="all">كل التواريخ</option>'];
+        const dOpts = [`<option value="all">${t('allDates')}</option>`];
         [...dates].sort().reverse().forEach(d => {
           dOpts.push(`<option value="${escapeAttr(d)}">${escapeHtml(d)}</option>`);
         });
@@ -1315,17 +1797,17 @@
       const input = document.getElementById('newAccountInput');
       const uname = sanitizeUsername(input.value);
       if (!uname || uname.length < 2) {
-        showToast('أدخل اسم حساب تيك توك صحيح');
+        showToast(t('toastBadUsername'), 'warning');
         return;
       }
       if (trackedAccounts.some(a => a.username.toLowerCase() === uname.toLowerCase())) {
-        showToast(`الحساب @${uname} مضاف مسبقاً`);
+        showToast(t('toastDupAccount', uname), 'warning');
         return;
       }
       const next = [...trackedAccounts, { username: uname, enabled: true }];
       const ok = await saveHfConfig(
         next,
-        `تمت إضافة @${uname} وسيتم فحصه فوراً!`,
+        t('toastAccountAdded', uname),
         { force_check_at: new Date().toISOString() }
       );
       if (ok) {
@@ -1342,7 +1824,7 @@
         a.username.toLowerCase() === username.toLowerCase() ? { ...a, enabled } : a
       );
       const extra = enabled ? { force_check_at: new Date().toISOString() } : {};
-      const ok = await saveHfConfig(next, enabled ? `تم تفعيل مراقبة @${username} وسيُفحص فوراً` : `تم إيقاف مراقبة @${username}`, extra);
+      const ok = await saveHfConfig(next, enabled ? t('toastAccountOn', username) : t('toastAccountOff', username), extra);
       if (ok && enabled) {
         const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
         if (!activeRun && config.ghToken) {
@@ -1366,7 +1848,7 @@
           }
         );
         if (resp.status === 204) {
-          showToast('بدأ تشغيل فحص فوري على GitHub Actions!', 'success');
+          showToast(t('toastDispatchStarted'), 'success');
           burstRefresh();
         }
       } catch {}
@@ -1374,16 +1856,16 @@
 
     async function removeAccount(username) {
       const okConfirm = await openConfirmModal({
-        title: `حذف الحساب @${username}`,
-        message: 'سيتم إزالة الحساب من قائمة المراقبة التلقائية. الفيديوهات المسجلة سابقاً ستبقى محفوظة في Dataset ولن تُحذف.',
+        title: t('confirmDelAccountTitle', username),
+        message: t('confirmDelAccountMsg'),
         icon: '🗑',
         iconType: 'danger',
-        confirmText: 'نعم، حذف الحساب',
+        confirmText: t('confirmDelAccountBtn'),
         confirmClass: 'btn-danger'
       });
       if (!okConfirm) return;
       const next = trackedAccounts.filter(a => a.username.toLowerCase() !== username.toLowerCase());
-      await saveHfConfig(next, `تم حذف @${username} من القائمة`);
+      await saveHfConfig(next, t('toastAccountDeleted', username));
     }
 
     function getFilteredVideos() {
@@ -1408,20 +1890,22 @@
 
     function updateSelectionUi() {
       const count = selectedPaths.size;
-      document.getElementById('selectedCount').textContent = count;
-      document.getElementById('selectedDeleteCount').textContent = count;
-      document.getElementById('downloadSelectedBtn').classList.toggle('hidden', count === 0);
-      document.getElementById('deleteSelectedBtn').classList.toggle('hidden', count === 0);
+      const dlBtn = document.getElementById('downloadSelectedBtn');
+      const delBtn = document.getElementById('deleteSelectedBtn');
+      dlBtn.textContent = t('dlSelectedBtn', count);
+      delBtn.textContent = t('delSelectedBtn', count);
+      dlBtn.classList.toggle('hidden', count === 0);
+      delBtn.classList.toggle('hidden', count === 0);
       document.getElementById('copyAllLinksBtn').classList.toggle('hidden', allVideos.length === 0);
       document.getElementById('selectAllBtn').classList.toggle('hidden', allVideos.length === 0);
       document.getElementById('selectAllBtn').textContent =
-        count > 0 && count === allVideos.length ? 'إلغاء التحديد' : 'تحديد الكل';
+        count > 0 && count === allVideos.length ? t('deselectAll') : t('selectAll');
     }
 
     async function deleteVideosFromHf(paths) {
       if (!paths.length) return;
       if (!config.hfToken) {
-        showToast('أضف Hugging Face Write Token أولاً من الإعدادات', 'warning');
+        showToast(t('toastNeedHfWrite'), 'warning');
         openModal('settingsModal');
         return;
       }
@@ -1432,14 +1916,14 @@
       const singleName = isSingle ? paths[0].split('/').pop() : '';
 
       const okConfirm = await openConfirmModal({
-        title: isSingle ? 'حذف الفيديو المسجّل' : `حذف ${paths.length} فيديوهات`,
+        title: isSingle ? t('confirmDelVideoTitleOne') : t('confirmDelVideoTitleMany', paths.length),
         message: isSingle
-          ? `هل أنت متأكد من حذف الملف ${singleName} (${formatBytes(totalBytes)})؟`
-          : `هل أنت متأكد من حذف ${paths.length} فيديوهات محددة بإجمالي حجم ${formatBytes(totalBytes)}؟`,
-        note: '⚠ لا يمكن التراجع عن الحذف — سيتم حذف الملف(ات) نهائياً من مستودع Hugging Face Dataset لتوفير المساحة.',
+          ? t('confirmDelVideoMsgOne', singleName, formatBytes(totalBytes))
+          : t('confirmDelVideoMsgMany', paths.length, formatBytes(totalBytes)),
+        note: t('confirmDelVideoNote'),
         icon: '🗑',
         iconType: 'danger',
-        confirmText: isSingle ? 'نعم، حذف الفيديو' : `نعم، حذف (${paths.length})`,
+        confirmText: isSingle ? t('confirmDelVideoBtnOne') : t('confirmDelVideoBtnMany', paths.length),
         confirmClass: 'btn-danger'
       });
       if (!okConfirm) return;
@@ -1459,12 +1943,11 @@
         });
 
         if (resp.status === 401 || resp.status === 403) {
-          showToast('صلاحية التوكن غير كافية — يلزم Hugging Face Write Token للحذف', 'error');
+          showToast(t('toastDeleteNeedWrite'), 'error');
           return;
         }
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
-        // Instant optimistic removal from UI + guard against brief stale CDN cache
         const exp = Date.now() + 30000;
         paths.forEach(p => {
           pendingDeletedPaths.set(p, exp);
@@ -1476,10 +1959,10 @@
         renderAccounts();
         renderAccountFilterOptions();
 
-        showToast(isSingle ? `تم حذف ${singleName} بنجاح` : `تم حذف ${paths.length} فيديوهات بنجاح`, 'success');
+        showToast(isSingle ? t('toastDeletedOne', singleName) : t('toastDeletedMany', paths.length), 'success');
         burstRefresh([5000, 15000]);
       } catch (e) {
-        showToast(`تعذّر حذف الفيديو: ${e.message}`, 'error');
+        showToast(t('toastDeleteErr', e.message), 'error');
       }
     }
 
@@ -1494,12 +1977,12 @@
       updateSelectionUi();
 
       if (!config.hfToken) {
-        container.innerHTML = `<div class="empty-state"><p>أدخل Hugging Face Token من الإعدادات لعرض وتحميل الفيديوهات المسجلة</p><small>مستودع الفيديوهات خاص (Private).</small></div>`;
+        container.innerHTML = `<div class="empty-state"><p>${t('videosNoToken')}</p><small>${t('videosNoTokenSub')}</small></div>`;
         return;
       }
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="empty-state"><p>${allVideos.length === 0 ? 'لم يتم تسجيل أي بث بعد' : 'لا توجد نتائج مطابقة للبحث/الفلتر'}</p><small>ستظهر الملفات هنا تلقائياً فور انتهاء التسجيل والرفع.</small></div>`;
+        container.innerHTML = `<div class="empty-state"><p>${allVideos.length === 0 ? t('videosEmptyNone') : t('videosEmptyFilter')}</p><small>${t('videosEmptySub')}</small></div>`;
         return;
       }
 
@@ -1507,7 +1990,7 @@
         container.innerHTML = `
           <div class="table-wrap">
             <table>
-              <thead><tr><th></th><th>الحساب</th><th>اسم الملف</th><th>التاريخ</th><th>الحجم</th><th>إجراءات</th></tr></thead>
+              <thead><tr><th></th><th>${t('thAccount')}</th><th>${t('thFilename')}</th><th>${t('thDate')}</th><th>${t('thSize')}</th><th>${t('thActions')}</th></tr></thead>
               <tbody>
                 ${filtered.map(v => {
                   const dlUrl = getVideoUrl(v.path, true);
@@ -1520,10 +2003,10 @@
                       <td>${v.hasParsedDate ? formatExactDate(v.date) : '—'}</td>
                       <td><span class="tag">${formatBytes(v.sizeBytes)}</span></td>
                       <td style="display:flex;gap:6px;">
-                        <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">تحميل</a>
-                        <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')">معاينة</button>
-                        <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ الرابط')">نسخ</button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteSingleVideo('${escapeAttr(v.path)}')" title="حذف الفيديو">🗑</button>
+                        <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">${t('dlBtn')}</a>
+                        <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')">${t('previewBtn')}</button>
+                        <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}', t('copiedLinkToast'))">${t('copyBtn')}</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteSingleVideo('${escapeAttr(v.path)}')" title="${escapeAttr(t('deleteVideoTitle'))}">🗑</button>
                       </td>
                     </tr>`;
                 }).join('')}
@@ -1543,22 +2026,22 @@
                 </div>
                 <div class="video-meta">
                   <div class="video-name" title="${escapeAttr(v.name)}">${escapeHtml(v.name)}</div>
-                  <div class="video-date">${v.hasParsedDate ? formatExactDate(v.date) : 'تاريخ غير معروف'}</div>
+                  <div class="video-date">${v.hasParsedDate ? formatExactDate(v.date) : t('unknownDate')}</div>
                 </div>
               </div>
               <div class="video-tags">
                 ${v.username ? `<span class="tag tag-user">@${escapeHtml(v.username)}</span>` : ''}
                 ${v.dateFolder ? `<span class="tag">📁 ${escapeHtml(v.dateFolder)}</span>` : ''}
-                ${v.partNum ? `<span class="tag" style="background:var(--info-soft);color:var(--info);">جزء ${v.partNum}</span>` : ''}
-                ${v.roomId ? `<span class="tag" title="معرّف البث: ${escapeAttr(v.roomId)}">#${escapeHtml(v.roomId.slice(-5))}</span>` : ''}
+                ${v.partNum ? `<span class="tag" style="background:var(--info-soft);color:var(--info);">${t('partLabel', v.partNum)}</span>` : ''}
+                ${v.roomId ? `<span class="tag" title="${escapeAttr(t('roomTitle', v.roomId))}">#${escapeHtml(v.roomId.slice(-5))}</span>` : ''}
                 <span class="tag">${formatBytes(v.sizeBytes)}</span>
                 <span class="tag">${v.name.split('.').pop().toUpperCase()}</span>
               </div>
               <div class="video-actions">
-                <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">⬇ تحميل كامل</a>
-                <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')" title="معاينة">▶</button>
-                <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}','تم نسخ الرابط')" title="نسخ">نسخ</button>
-                <button class="btn btn-danger btn-sm" onclick="deleteSingleVideo('${escapeAttr(v.path)}')" title="حذف الفيديو">🗑</button>
+                <a class="btn btn-primary btn-sm" href="${dlUrl}" target="_blank" rel="noopener">${t('dlFullBtn')}</a>
+                <button class="btn btn-sm" onclick="openPreview('${escapeAttr(v.path)}','${escapeAttr(v.name)}')" title="${escapeAttr(t('previewBtn'))}">▶</button>
+                <button class="btn btn-sm" onclick="copyText('${escapeAttr(dlUrl)}', t('copiedLinkToast'))" title="${escapeAttr(t('copyBtn'))}">${t('copyBtn')}</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteSingleVideo('${escapeAttr(v.path)}')" title="${escapeAttr(t('deleteVideoTitle'))}">🗑</button>
               </div>
             </div>`;
         }).join('')}</div>`;
@@ -1569,18 +2052,18 @@
       const el = document.getElementById('runsList');
       document.getElementById('runsCountPill').textContent = ghRuns.length;
       if (ghRuns.length === 0) {
-        el.innerHTML = `<div class="empty-state"><p>لا توجد تشغيلات بعد.</p></div>`;
+        el.innerHTML = `<div class="empty-state"><p>${t('runsEmpty')}</p></div>`;
         return;
       }
       el.innerHTML = ghRuns.slice(0, 8).map(r => {
-        let pillClass = 'pill-success', pillText = 'نجح';
-        if (r.status === 'in_progress') { pillClass = 'pill-running'; pillText = 'قيد التشغيل'; }
-        else if (r.status === 'queued') { pillClass = 'pill-queued'; pillText = 'في الانتظار'; }
+        let pillClass = 'pill-success', pillText = t('runSuccess');
+        if (r.status === 'in_progress') { pillClass = 'pill-running'; pillText = t('runRunning'); }
+        else if (r.status === 'queued') { pillClass = 'pill-queued'; pillText = t('runQueued'); }
         else if (r.conclusion && r.conclusion !== 'success') { pillClass = 'pill-failed'; pillText = r.conclusion; }
         const durSec = r.run_started_at
           ? Math.max(0, Math.floor(((r.status === 'completed' ? new Date(r.updated_at) : Date.now()) - new Date(r.run_started_at)) / 1000))
           : 0;
-        const ev = r.event === 'schedule' ? 'تلقائي (cron)' : 'يدوي';
+        const ev = r.event === 'schedule' ? t('runSchedule') : t('runManual');
         return `
           <div class="run-item">
             <div class="run-left">
@@ -1591,7 +2074,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:10px;">
               <span class="tag">${formatDuration(durSec)}</span>
-              <a class="btn btn-sm" href="${r.html_url}" target="_blank" rel="noopener">السجل ↗</a>
+              <a class="btn btn-sm" href="${r.html_url}" target="_blank" rel="noopener">${t('logsBtn')}</a>
             </div>
           </div>`;
       }).join('');
@@ -1613,9 +2096,9 @@
       openModal('previewModal');
     }
 
-    async function copyText(text, okMsg = 'تم النسخ!') {
-      try { await navigator.clipboard.writeText(text); showToast(okMsg); }
-      catch { showToast('تعذّر النسخ التلقائي'); }
+    async function copyText(text, okMsg = t('copiedToast')) {
+      try { await navigator.clipboard.writeText(text); showToast(okMsg, 'success'); }
+      catch { showToast(t('copyFailToast'), 'error'); }
     }
 
     async function refreshAll(manual = false) {
@@ -1629,8 +2112,9 @@
           fetchHfVideos()
         ]);
         const errors = results.filter(r => r.status === 'rejected').map(r => r.reason?.message);
-        if (manual && errors.length > 0) showToast(`تعذّر جلب بعض البيانات: ${errors[0]}`);
-        else { lastFetchTime = new Date(); if (manual) showToast('تم تحديث الحالة والحسابات والملفات'); }
+        if (manual && errors.length > 0) showToast(t('toastFetchErr', errors[0]), 'warning');
+        else { lastFetchTime = new Date(); if (manual) showToast(t('toastRefreshed'), 'success'); }
+        updateCookieHealthBadge();
         renderHero();
         renderKpis();
         renderAccounts();
@@ -1646,26 +2130,26 @@
       const isLegacyRun = liveStatus && liveStatus.supports_graceful_stop !== true && Number(liveStatus.run_number || 0) <= 5;
       if (isLegacyRun) {
         const forceCancel = await openConfirmModal({
-          title: `التشغيلة #${liveStatus.run_number} قديمة`,
-          message: `تشغيلة تسجيل @${username} الحالية بدأت قبل إضافة ميزة «الإيقاف مع الحفظ»، لذلك لا يمكن إيقافها بلطف مع رفع الفيديو من هنا.`,
-          note: '⚠️ إذا أردت الاحتفاظ بالفيديو الحالي (تم تسجيله فعلياً)، اضغط «تركه يكتمل» وسيُرفع تلقائياً عند انتهاء البث. الإلغاء القسري قد يضيع الفيديو المسجّل في هذه الجلسة. ابتداءً من التشغيلة القادمة سيعمل الإيقاف مع الحفظ تلقائياً خلال ~15 ثانية.',
+          title: t('confirmLegacyTitle', liveStatus.run_number),
+          message: t('confirmLegacyMsgOne', username, liveStatus.run_number),
+          note: t('confirmLegacyNote'),
           icon: '⚠',
           iconType: 'warning',
-          confirmText: 'إلغاء قسري على GitHub',
+          confirmText: t('confirmForceCancelBtn'),
           confirmClass: 'btn-danger',
-          cancelText: 'تركه يكتمل ويُحفظ'
+          cancelText: t('confirmKeepRunningBtn')
         });
         if (forceCancel) await forceCancelActiveRun();
         return;
       }
 
       const okConfirm = await openConfirmModal({
-        title: `إيقاف وحفظ تسجيل @${username}`,
-        message: 'سيتم إنهاء التسجيل بلطف وحفظ ورفع كل ما تم تسجيله حتى هذه اللحظة إلى Hugging Face Dataset.',
-        note: '⏱ تستغرق عملية الإيقاف وبداية الرفع حوالي 15 إلى 30 ثانية.',
+        title: t('confirmStopTitleOne', username),
+        message: t('confirmStopMsgOne'),
+        note: t('confirmStopNote'),
         icon: '⏹',
         iconType: 'danger',
-        confirmText: 'إيقاف وحفظ الآن',
+        confirmText: t('confirmStopBtnOne'),
         confirmClass: 'btn-danger'
       });
       if (!okConfirm) return;
@@ -1674,7 +2158,7 @@
       const nextStops = { ...(hfConfigMeta.stop_requests || {}), [username]: nowIso };
       const ok = await saveHfConfig(
         trackedAccounts,
-        `تم إرسال أمر إيقاف وحفظ تسجيل @${username} — سيتم الرفع خلال ~15–30 ثانية`,
+        t('toastStopSent', username),
         { stop_requests: nextStops }
       );
       if (ok) {
@@ -1688,26 +2172,26 @@
       const isLegacyRun = liveStatus && liveStatus.supports_graceful_stop !== true && Number(liveStatus.run_number || 0) <= 5;
       if (isLegacyRun) {
         const forceCancel = await openConfirmModal({
-          title: `التشغيلة #${liveStatus.run_number} قديمة`,
-          message: 'هذه التشغيلة بدأت قبل تفعيل ميزة «الإيقاف مع الحفظ»، ولا تستجيب لأمر الإيقاف اللطيف.',
-          note: '⚠️ يُنصح بالضغط على «تركه يكتمل» لحفظ الفيديو تلقائياً عند انتهاء البث. ميزة الإيقاف مع الحفظ ستعمل بالكامل من التشغيلة القادمة.',
+          title: t('confirmLegacyTitle', liveStatus.run_number),
+          message: t('confirmLegacyMsgAll'),
+          note: t('confirmLegacyNote'),
           icon: '⚠',
           iconType: 'warning',
-          confirmText: 'إلغاء قسري على GitHub',
+          confirmText: t('confirmForceCancelBtn'),
           confirmClass: 'btn-danger',
-          cancelText: 'تركه يكتمل ويُحفظ'
+          cancelText: t('confirmKeepRunningBtn')
         });
         if (forceCancel) await forceCancelActiveRun();
         return;
       }
 
       const okConfirm = await openConfirmModal({
-        title: 'إيقاف وحفظ جميع التسجيلات',
-        message: 'سيتم إنهاء جميع التسجيلات النشطة بلطف ورفع كل ما سُجّل إلى Hugging Face Dataset قبل الإغلاق.',
-        note: '⏱ تستغرق عملية الإيقاف وبداية الرفع حوالي 15 إلى 30 ثانية.',
+        title: t('confirmStopTitleAll'),
+        message: t('confirmStopMsgAll'),
+        note: t('confirmStopNote'),
         icon: '⏹',
         iconType: 'danger',
-        confirmText: 'إيقاف وحفظ الكل',
+        confirmText: t('confirmStopBtnAll'),
         confirmClass: 'btn-danger'
       });
       if (!okConfirm) return;
@@ -1715,7 +2199,7 @@
       const nowIso = new Date().toISOString();
       const ok = await saveHfConfig(
         trackedAccounts,
-        'تم إرسال أمر إيقاف وحفظ لجميع التسجيلات النشطة',
+        t('toastStopAllSent'),
         { stop_all_at: nowIso }
       );
       if (ok) {
@@ -1727,13 +2211,13 @@
 
     async function forceCancelActiveRun() {
       if (!config.ghToken) {
-        showToast('أضف GitHub Token من الإعدادات لتنفيذ الإلغاء القسري', 'warning');
+        showToast(t('toastCancelNeedGh'), 'warning');
         openModal('settingsModal');
         return;
       }
       const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
       if (!activeRun) {
-        showToast('لا توجد تشغيلة نشطة حالياً', 'info');
+        showToast(t('toastNoActiveRun'), 'info');
         return;
       }
       try {
@@ -1748,13 +2232,13 @@
           }
         );
         if (resp.status === 202) {
-          showToast(`تم إرسال أمر الإلغاء القسري للتشغيلة #${activeRun.run_number}`, 'warning');
+          showToast(t('toastCancelSent', activeRun.run_number), 'warning');
           setTimeout(() => refreshAll(false), 4000);
         } else {
-          showToast(`تعذّر الإلغاء (HTTP ${resp.status})`, 'error');
+          showToast(t('toastCancelFail', resp.status), 'error');
         }
       } catch {
-        showToast('خطأ أثناء الاتصال بـ GitHub', 'error');
+        showToast(t('toastGhErr'), 'error');
       }
     }
 
@@ -1765,25 +2249,21 @@
         const activeRun = ghRuns.find(r => r.status === 'in_progress' || r.status === 'queued');
         let signaled = false;
 
-        // 1. Always write force_check_at into config.json so any sleeping watcher checks immediately (~15s)
         if (config.hfToken) {
           signaled = await saveHfConfig(
             trackedAccounts,
-            targetAccount
-              ? `تم إرسال أمر فحص فوري لـ @${targetAccount} بدون انتظار دقيقتين!`
-              : 'تم إرسال أمر فحص وبدء تسجيل فوري بدون انتظار دقيقتين!',
+            targetAccount ? t('toastCheckAccountNow', targetAccount) : t('toastCheckAllNow'),
             { force_check_at: new Date().toISOString() }
           );
         }
 
-        // 2. If no workflow is currently running, also trigger workflow_dispatch immediately
         if (!activeRun) {
           if (!config.ghToken) {
             if (!signaled) {
-              showToast('أضف GitHub Token من الإعدادات لتشغيل الفحص الفوري');
+              showToast(t('toastNeedGhToken'), 'warning');
               openModal('settingsModal');
             } else {
-              showToast('أضف GitHub Token لتشغيل تشغيلة جديدة فوراً، أو انتظر الجدولة التلقائية');
+              showToast(t('toastNeedGhHint'), 'info');
             }
             return;
           }
@@ -1800,16 +2280,16 @@
             }
           );
           if (resp.status === 204) {
-            showToast('بدأ تشغيل فحص فوري على GitHub Actions!', 'success');
+            showToast(t('toastDispatchStarted'), 'success');
             burstRefresh();
           } else {
-            showToast(`فشل التشغيل (HTTP ${resp.status})`, 'error');
+            showToast(t('toastDispatchFail', resp.status), 'error');
           }
         } else {
           burstRefresh();
         }
       } catch {
-        showToast('خطأ أثناء إرسال أمر الفحص الفوري');
+        showToast(t('toastCheckErr'), 'error');
       } finally {
         btn.disabled = false;
       }
@@ -1828,6 +2308,16 @@
     document.getElementById('stopAllBtn').addEventListener('click', stopAllRecordings);
     document.getElementById('addAccountBtn').addEventListener('click', addAccount);
     document.getElementById('newAccountInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') addAccount(); });
+    document.getElementById('langBtn').addEventListener('click', () => {
+      config.lang = config.lang === 'en' ? 'ar' : 'en';
+      saveConfig();
+      applyLanguage();
+    });
+    document.getElementById('cfgLangSelect').addEventListener('change', (e) => {
+      config.lang = e.target.value === 'en' ? 'en' : 'ar';
+      saveConfig();
+      applyLanguage();
+    });
     document.getElementById('themeBtn').addEventListener('click', () => {
       config.theme = config.theme === 'dark' ? 'light' : 'dark';
       saveConfig(); applyTheme();
@@ -1838,27 +2328,28 @@
       if (!badge) return;
       const days = liveStatus?.sessionid_days_left;
       const src = liveStatus?.cookies_source;
-      const srcLabel = src === 'hf_dataset' ? 'من الموقع' : (src === 'github_secret' ? 'من GitHub Secret' : '');
+      const srcLabel = src === 'hf_dataset' ? t('cookieSrcSite') : (src === 'github_secret' ? t('cookieSrcSecret') : '');
       if (days === null || days === undefined) {
         badge.className = 'pill pill-muted';
-        badge.textContent = src === 'none' ? 'لا توجد كوكيز' : 'بانتظار القراءة';
+        badge.textContent = src === 'none' ? t('cookieNone') : t('cookieWaiting');
       } else if (days <= 0) {
         badge.className = 'pill pill-failed';
-        badge.textContent = `منتهية الصلاحية ${srcLabel ? `(${srcLabel})` : ''}`;
+        badge.textContent = t('cookieExpired', srcLabel);
       } else if (days <= 7) {
         badge.className = 'pill pill-queued';
-        badge.textContent = `⚠ متبقٍ ${days} يوم ${srcLabel ? `(${srcLabel})` : ''}`;
+        badge.textContent = t('cookieExpiring', days, srcLabel);
       } else {
         badge.className = 'pill pill-success';
-        badge.textContent = `✓ صالحة (${days} يوم) ${srcLabel ? `• ${srcLabel}` : ''}`;
+        badge.textContent = t('cookieValid', days, srcLabel);
       }
     }
 
     function previewCookiesInput(text) {
       const el = document.getElementById('cookieParsedPreview');
+      if (!el) return;
       const lines = (text || '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
       if (!lines.length) {
-        el.innerHTML = 'تُحفظ الكوكيز بشكل خاص داخل <code>cookies.txt</code> في Hugging Face Dataset (لا تُحفظ في متصفحك ولا في المستودع العام)، ويعتمدها المراقب تلقائياً في الجولة التالية دون تعديل GitHub Secrets.';
+        el.innerHTML = t('cookiesDefaultHintHtml');
         return;
       }
       let sessionDays = null;
@@ -1872,24 +2363,24 @@
         }
       }
       if (!hasSession) {
-        el.innerHTML = `<span style="color:var(--warning);">تم اكتشاف ${lines.length} سطر كوكيز لكن لم يُعثر على <code>sessionid</code> — تأكد أنك صدّرتها بصيغة Netscape وأنت مسجّل دخول.</span>`;
+        el.innerHTML = `<span style="color:var(--warning);">${t('cookieNoSession', lines.length)}</span>`;
       } else if (sessionDays !== null) {
         const color = sessionDays <= 7 ? 'var(--danger)' : (sessionDays <= 21 ? 'var(--warning)' : 'var(--success)');
-        el.innerHTML = `<span style="color:${color};font-weight:600;">تم اكتشاف ${lines.length} كوكي • sessionid صالح لمدة ${sessionDays} يوم تقريباً.</span>`;
+        el.innerHTML = `<span style="color:${color};font-weight:600;">${t('cookieFoundDays', lines.length, sessionDays)}</span>`;
       } else {
-        el.innerHTML = `<span style="color:var(--success);font-weight:600;">تم اكتشاف ${lines.length} كوكي (تتضمن sessionid) وجاهزة للحفظ.</span>`;
+        el.innerHTML = `<span style="color:var(--success);font-weight:600;">${t('cookieFoundNoDays', lines.length)}</span>`;
       }
     }
 
     async function saveCookiesToHf() {
       if (!config.hfToken) {
-        showToast('أضف Hugging Face Write Token أولاً واحفظ الإعدادات', 'warning');
+        showToast(t('toastCookiesNeedWrite'), 'warning');
         return;
       }
       const textarea = document.getElementById('cfgCookiesText');
       let raw = textarea.value.trim();
       if (!raw) {
-        showToast('الصق الكوكيز أو ارفع ملف cookies.txt أولاً', 'warning');
+        showToast(t('toastCookiesEmpty'), 'warning');
         return;
       }
       raw = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -1898,16 +2389,16 @@
       }
       const dataLines = raw.split('\n').filter(l => l.trim() && !l.trim().startsWith('#'));
       if (dataLines.length === 0) {
-        showToast('الملف لا يحتوي على أي أسطر كوكيز صالحة', 'error');
+        showToast(t('toastCookiesInvalid'), 'error');
         return;
       }
       const okConfirm = await openConfirmModal({
-        title: 'حفظ كوكيز TikTok الجديدة',
-        message: `سيتم حفظ ${dataLines.length} كوكي بشكل خاص ومشفّر النقل داخل cookies.txt في مستودع Hugging Face الخاص بك (وليس في GitHub العام).`,
-        note: 'سيقوم المراقب بتحميل الكوكيز الجديدة تلقائياً في الجولة القادمة خلال ~2 دقيقة بدون تعديل GitHub Secrets.',
+        title: t('confirmSaveCookiesTitle'),
+        message: t('confirmSaveCookiesMsg', dataLines.length),
+        note: t('confirmSaveCookiesNote'),
         icon: '🍪',
         iconType: 'info',
-        confirmText: 'حفظ الكوكيز الآن',
+        confirmText: t('saveCookiesBtn'),
         confirmClass: 'btn-primary'
       });
       if (!okConfirm) return;
@@ -1937,7 +2428,7 @@
         });
 
         if (resp.status === 401 || resp.status === 403) {
-          showToast('يلزم Hugging Face Token بصلاحية Write لحفظ الكوكيز', 'error');
+          showToast(t('toastCookiesWriteReq'), 'error');
           return;
         }
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -1946,16 +2437,17 @@
         ignoreStaleConfigUntil = Date.now() + 15000;
         textarea.value = '';
         previewCookiesInput('');
-        showToast('تم حفظ كوكيز TikTok بنجاح وسيعتمدها المراقب فوراً!', 'success', 4500);
+        showToast(t('toastCookiesSaved'), 'success', 4500);
         burstRefresh();
       } catch (e) {
-        showToast(`تعذّر حفظ الكوكيز: ${e.message}`, 'error');
+        showToast(t('toastCookiesErr', e.message), 'error');
       } finally {
         btn.disabled = false;
       }
     }
 
     function openSettings() {
+      document.getElementById('cfgLangSelect').value = config.lang === 'en' ? 'en' : 'ar';
       document.getElementById('cfgHfToken').value = config.hfToken || '';
       document.getElementById('cfgGhToken').value = config.ghToken || '';
       document.getElementById('cfgHfRepo').value = config.hfRepo;
@@ -1969,19 +2461,20 @@
     document.getElementById('openSettingsFromBanner').addEventListener('click', openSettings);
 
     document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      config.lang = document.getElementById('cfgLangSelect').value === 'en' ? 'en' : 'ar';
       config.hfToken = document.getElementById('cfgHfToken').value.trim();
       config.ghToken = document.getElementById('cfgGhToken').value.trim();
       config.hfRepo = document.getElementById('cfgHfRepo').value.trim() || DEFAULTS.hfRepo;
       config.hfFolder = document.getElementById('cfgHfFolder').value.trim().replace(/^\/+|\/+$/g, '') || DEFAULTS.hfFolder;
-      saveConfig(); syncStaticLinks(); closeModal('settingsModal');
-      showToast('تم حفظ الإعدادات'); refreshAll(true);
+      saveConfig(); applyLanguage(); syncStaticLinks(); closeModal('settingsModal');
+      showToast(t('toastSettingsSaved'), 'success'); refreshAll(true);
     });
 
     document.getElementById('clearTokensBtn').addEventListener('click', () => {
       config.hfToken = ''; config.ghToken = ''; saveConfig();
       document.getElementById('cfgHfToken').value = '';
       document.getElementById('cfgGhToken').value = '';
-      syncStaticLinks(); showToast('تم مسح التوكنات من المتصفح'); refreshAll(false);
+      syncStaticLinks(); showToast(t('toastTokensCleared'), 'info'); refreshAll(false);
     });
 
     document.getElementById('searchInput').addEventListener('input', renderVideos);
@@ -1992,7 +2485,7 @@
     document.getElementById('viewToggleBtn').addEventListener('click', () => {
       config.viewMode = config.viewMode === 'grid' ? 'table' : 'grid';
       saveConfig();
-      document.getElementById('viewToggleBtn').textContent = config.viewMode === 'grid' ? 'عرض: بطاقات' : 'عرض: جدول';
+      document.getElementById('viewToggleBtn').textContent = config.viewMode === 'grid' ? t('viewCards') : t('viewTable');
       renderVideos();
     });
 
@@ -2005,7 +2498,7 @@
     document.getElementById('downloadSelectedBtn').addEventListener('click', () => {
       const items = [...selectedPaths];
       if (!items.length) return;
-      showToast(`بدء تحميل ${items.length} ملف(ات) بالتتابع...`, 'info');
+      showToast(t('toastDownloadingMulti', items.length), 'info');
       items.forEach((p, idx) => {
         setTimeout(() => {
           const a = document.createElement('a');
@@ -2020,7 +2513,7 @@
     });
 
     document.getElementById('copyAllLinksBtn').addEventListener('click', () => {
-      copyText(allVideos.map(v => getVideoUrl(v.path, true)).join('\n'), `تم نسخ ${allVideos.length} رابط`);
+      copyText(allVideos.map(v => getVideoUrl(v.path, true)).join('\n'), t('copiedAllToast', allVideos.length));
     });
 
     document.getElementById('confirmOkBtn').addEventListener('click', () => closeConfirmModal(true));
@@ -2034,7 +2527,7 @@
       document.getElementById('cfgCookiesText').value = text;
       previewCookiesInput(text);
       e.target.value = '';
-      showToast(`تمت قراءة ${file.name} — اضغط «حفظ الكوكيز الآن»`, 'info');
+      showToast(t('toastCookiesFileLoaded', file.name), 'info');
     });
 
     document.addEventListener('keydown', (e) => {
@@ -2056,7 +2549,7 @@
 
     applyTheme();
     syncStaticLinks();
-    document.getElementById('viewToggleBtn').textContent = config.viewMode === 'grid' ? 'عرض: بطاقات' : 'عرض: جدول';
+    applyLanguage();
     refreshAll(false);
     scheduleAutoRefresh();
     setInterval(renderHero, 1000);
